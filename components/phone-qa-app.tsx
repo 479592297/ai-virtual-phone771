@@ -1,6 +1,6 @@
 "use client";
 
-import { memo, useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
+import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
 // CommonMark 的 flanking 规则会让 **「加粗」** 这类紧贴全角标点的写法解析失败
@@ -841,6 +841,7 @@ export function PhoneQaApp({ onClose, onNotice }: PhoneQaAppProps) {
   const bodyRef = useRef<HTMLDivElement | null>(null);
   const textareaRef = useRef<HTMLTextAreaElement | null>(null);
   const stickToBottomRef = useRef(true);
+  const needsInitialScrollRef = useRef(true);
 
   const refreshComposerMeta = useCallback(() => {
     setApiReady(resolveQaApiConfig() != null);
@@ -906,23 +907,26 @@ export function PhoneQaApp({ onClose, onNotice }: PhoneQaAppProps) {
     stickToBottomRef.current = el.scrollHeight - el.scrollTop - el.clientHeight < 80;
   }, []);
 
+  // 切换会话时重置需要初始置底标记
   useEffect(() => {
-    const el = bodyRef.current;
-    if (el && stickToBottomRef.current) {
-      el.scrollTop = el.scrollHeight;
-    }
-  }, [messages]);
+    needsInitialScrollRef.current = true;
+    stickToBottomRef.current = true;
+  }, [snapshot.activeSessionId]);
 
-  // 初次进入页面时强制置底一次
-  useEffect(() => {
+  useLayoutEffect(() => {
     const el = bodyRef.current;
-    if (el && messages.length > 0) {
+    if (!el || messages.length === 0) return;
+    if (needsInitialScrollRef.current) {
+      needsInitialScrollRef.current = false;
+      stickToBottomRef.current = true;
       el.scrollTop = el.scrollHeight;
       requestAnimationFrame(() => {
         if (el) el.scrollTop = el.scrollHeight;
       });
+    } else if (stickToBottomRef.current) {
+      el.scrollTop = el.scrollHeight;
     }
-  }, [snapshot.activeSessionId]);
+  }, [messages]);
 
   const autoGrow = useCallback(() => {
     const el = textareaRef.current;

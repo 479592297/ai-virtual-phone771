@@ -1999,36 +1999,20 @@ export function ChatRoom({ session, onBack, onDeleted }: ChatRoomProps) {
             prevMsgCountRef.current = displayMessages.length;
             const scrollVersion = ++initialScrollVersionRef.current;
 
-            // Wait for all images inside the scroll container to finish loading, then scroll once
+            // 进页面首帧立即置底，避免任何从顶部闪跳到底部的生硬感
+            el.scrollTop = el.scrollHeight;
+
             const imgs = Array.from(el.querySelectorAll("img"));
             const pending = imgs.filter(img => !img.complete);
-            console.log(`[SCROLL] imgs total=${imgs.length}, pending=${pending.length}`);
-
-            if (pending.length === 0) {
-                el.scrollTop = el.scrollHeight;
-                console.log(`[SCROLL] done (no pending), sH=${el.scrollHeight}`);
-            } else {
-                let loaded = 0;
-                let doneFired = false;
-                const fireScroll = () => {
-                    if (doneFired) return;
-                    doneFired = true;
+            if (pending.length > 0) {
+                const onDone = () => {
                     if (initialScrollVersionRef.current !== scrollVersion || loadingMoreRef.current) return;
                     el.scrollTop = el.scrollHeight;
-                    console.log(`[SCROLL] done, sH=${el.scrollHeight}`);
-                };
-                const onDone = () => {
-                    loaded++;
-                    if (loaded >= pending.length) {
-                        fireScroll();
-                    }
                 };
                 for (const img of pending) {
                     img.addEventListener("load", onDone, { once: true });
                     img.addEventListener("error", onDone, { once: true });
                 }
-                // 超时兜底：不管图片有没有加载完，最多等 250ms 必须强制置底一次
-                setTimeout(fireScroll, 250);
             }
         } else if (displayMessages.length > prevMsgCountRef.current && el) {
             el.scrollTop = el.scrollHeight;
