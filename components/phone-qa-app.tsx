@@ -913,6 +913,17 @@ export function PhoneQaApp({ onClose, onNotice }: PhoneQaAppProps) {
     }
   }, [messages]);
 
+  // 初次进入页面时强制置底一次
+  useEffect(() => {
+    const el = bodyRef.current;
+    if (el && messages.length > 0) {
+      el.scrollTop = el.scrollHeight;
+      requestAnimationFrame(() => {
+        if (el) el.scrollTop = el.scrollHeight;
+      });
+    }
+  }, [snapshot.activeSessionId]);
+
   const autoGrow = useCallback(() => {
     const el = textareaRef.current;
     if (!el) return;
