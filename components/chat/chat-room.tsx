@@ -1087,6 +1087,19 @@ export function ChatRoom({ session, onBack, onDeleted }: ChatRoomProps) {
         const chars = loadCharacters();
         return chars.find(c => c.id === session.contactId) || null;
     });
+
+    useEffect(() => {
+        const onCharUpdated = (e: Event) => {
+            const detail = (e as CustomEvent<{ characterId?: string }>).detail;
+            if (!detail?.characterId || detail.characterId === session.contactId) {
+                const chars = loadCharacters();
+                const latest = chars.find(c => c.id === session.contactId) || null;
+                if (latest) setCharacter({ ...latest });
+            }
+        };
+        window.addEventListener("ai_phone_character_updated", onCharUpdated);
+        return () => window.removeEventListener("ai_phone_character_updated", onCharUpdated);
+    }, [session.contactId]);
     const [isGenerating, setIsGenerating] = useState(false);
     const [offlineMode, setOfflineMode] = useState(false);
     const [theaterMode, setTheaterMode] = useState(() => kvGet(CHAT_THEATER_MODE_PREFIX + session.id) === "1");
