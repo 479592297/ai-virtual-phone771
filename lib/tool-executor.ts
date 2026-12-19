@@ -23,7 +23,10 @@ import {
 } from "./tool-storage";
 import { executeCustomAppToolCall } from "./custom-app-tool-runtime";
 import { characterWorkspace, agentComputerRequest, isAgentComputerConfigured } from "./agent-computer";
-import { AGENT_COMPUTER_CAPABILITY_ID, CALENDAR_MANAGEMENT_CAPABILITY_ID, LOCAL_DATA_LIBRARY_CAPABILITY_ID, MEMORY_WRITE_CAPABILITY_ID, MUSIC_CONTROL_CAPABILITY_ID, NOTE_WALL_CAPABILITY_ID, REALITY_BRIDGE_CAPABILITY_ID, SEND_FILE_CAPABILITY_ID, TIMED_WAKE_CAPABILITY_ID, TOOLBOX_MANAGEMENT_CAPABILITY_ID, getInternalCapability } from "./internal-capability-storage";
+import { AGENT_COMPUTER_CAPABILITY_ID, AVATAR_CUSTOMIZATION_CAPABILITY_ID, CALENDAR_MANAGEMENT_CAPABILITY_ID, LOCAL_DATA_LIBRARY_CAPABILITY_ID, MEMORY_WRITE_CAPABILITY_ID, MUSIC_CONTROL_CAPABILITY_ID, NOTE_WALL_CAPABILITY_ID, REALITY_BRIDGE_CAPABILITY_ID, SEND_FILE_CAPABILITY_ID, TIMED_WAKE_CAPABILITY_ID, TOOLBOX_MANAGEMENT_CAPABILITY_ID, getInternalCapability } from "./internal-capability-storage";
+import { loadAvatarLibrary, addAvatarToLibrary } from "./avatar-library-storage";
+import { saveCharacters } from "./character-storage";
+import { loadChatMessages } from "./chat-storage";
 import { bridgeConnection, loadBridgeDataItems, loadBridgeShortcutActions, readAllBridgeStateSnapshots, readBridgeStateSnapshot } from "./reality-bridge/storage";
 import { createShortcutCommand, deliverShortcutCommand, waitForShortcutCommand } from "./shortcut-command-client";
 import { loadMemoryEntriesByType, saveMemoryEntry } from "./memory-storage";
@@ -792,6 +795,9 @@ async function executeInternalTool(call: ToolCall, context?: ToolExecutionContex
     if (call.name === "角色电脑") return executeAgentComputerTool(call, context);
     if (isRealityBridgeToolName(call.name)) return executeRealityBridgeTool(call, context);
     if (call.name === "稍后主动联系" || call.name === "设置定时醒来") return executeTimedWakeTool(call, context);
+    if (call.name === "查看头像库" || call.name === "更换头像" || call.name === "边角料截取头像") {
+        return executeAvatarCustomizationTool(call, context);
+    }
 
     if (call.name !== "写入记忆") return null;
 
@@ -808,6 +814,150 @@ async function executeInternalTool(call: ToolCall, context?: ToolExecutionContex
     }
 
     return executeMemoryWriteTool(call.args, capability, context);
+}
+
+async function executeAvatarCustomizationTool(call: ToolCall, context?: ToolExecutionContext): Promise<ToolResult> {
+    const characterId = context?.characterId;
+    if (!characterId) {
+        return { name: call.name, success: false, error: "未在角色会话上下文中执行", userNotice: "换头像失败：未在角色会话中" };
+    }
+
+    const characters = loadCharacters();
+    const char = characters.find(c => c.id === characterId);
+    if (!char) {
+        return { name: call.name, success: false, error: "角色不存在", userNotice: "换头像失败：角色不存在" };
+    }
+
+    if (!char.allowAutoChangeAvatar) {
+        return {
+            name: call.name,
+            success: false,
+            error: "用户已关闭该角色的自主换头像权限。你不能擅自更换头像。",
+            userNotice: `${char.name} 尝试换头像，但自主换头像未开启`,
+        };
+    }
+
+    if (call.name === "查看头像库") {
+        const avatars = await loadAvatarLibrary();
+        if (avatars.length === 0) {
+            return {
+                name: call.name,
+                success: true,
+                data: "头像库当前为空，用户尚未导入任何头像图片。",
+                userNotice: "已查看头像库（当前为空）",
+            };
+        }
+        const summary = avatars.map((a, idx) => `序号 ${idx}: ID=${a.id}${a.note ? ` (${a.note})` : ""}`).join("\n");
+        return {
+            name: call.name,
+            success: true,
+            data: `头像库共有 ${avatars.length} 张头像：\n${summary}`,
+            userNotice: `已查看头像库（共 ${avatars.length} 张）`,
+        };
+    }
+
+    if (call.name === "更换头像") {
+        const avatars = await loadAvatarLibrary();
+        if (avatars.length === 0) {
+            return { name: call.name, success: false, error: "头像库为空，无法更换头像", userNotice: "换头像失败：头像库为空" };
+        }
+        let target = avatars.find(a => a.id === call.args.avatarId);
+        if (!target && typeof call.args.index === "number") {
+            target = avatars[call.args.index];
+        }
+        if (!target) {
+            return { name: call.name, success: false, error: "未找到指定的头像", userNotice: "未找到指定的头像" };
+        }
+
+        char.avatar = target.dataUrl;
+        char.updatedAt = new Date().toISOString();
+        saveCharacters(characters);
+
+        if (typeof window !== "undefined") {
+            window.dispatchEvent(new CustomEvent("ai_phone_character_updated", { detail: { characterId } }));
+        }
+
+        return {
+            name: call.name,
+            success: true,
+            data: `已成功将头像更换为头像库中的图片（ID: ${target.id}）。`,
+            userNotice: `${char.name} 自主更换了头像`,
+        };
+    }
+
+    if (call.name === "边角料截取头像") {
+        const sessionId = context?.sessionId;
+        const messages = sessionId ? loadChatMessages(sessionId) : [];
+        let imageMsg = call.args.messageId ? messages.find(m => m.id === call.args.messageId) : undefined;
+        if (!imageMsg) {
+            imageMsg = [...messages].reverse().find(m => m.role === "user" && (m.mediaType === "image" || m.mediaUrl));
+        }
+
+        const imageUrl = imageMsg?.mediaUrl;
+        if (!imageUrl) {
+            return {
+                name: call.name,
+                success: false,
+                error: "未在聊天记录中找到用户发送过的图片，无法裁剪边角料头像。",
+                userNotice: "截取头像失败：未找到图片",
+            };
+        }
+
+        const cropX = Math.max(0, Math.min(100, Number(call.args.x) || 0));
+        const cropY = Math.max(0, Math.min(100, Number(call.args.y) || 0));
+        const cropW = Math.max(5, Math.min(100 - cropX, Number(call.args.width) || 50));
+        const cropH = Math.max(5, Math.min(100 - cropY, Number(call.args.height) || 50));
+
+        try {
+            const croppedDataUrl = await new Promise<string>((resolve, reject) => {
+                const img = new Image();
+                img.crossOrigin = "anonymous";
+                img.onload = () => {
+                    const sx = (cropX / 100) * img.naturalWidth;
+                    const sy = (cropY / 100) * img.naturalHeight;
+                    const sw = (cropW / 100) * img.naturalWidth;
+                    const sh = (cropH / 100) * img.naturalHeight;
+
+                    const canvas = document.createElement("canvas");
+                    const size = Math.min(512, Math.max(sw, sh));
+                    canvas.width = size;
+                    canvas.height = size;
+                    const ctx = canvas.getContext("2d");
+                    if (!ctx) return reject(new Error("Canvas context error"));
+
+                    ctx.drawImage(img, sx, sy, sw, sh, 0, 0, size, size);
+                    resolve(canvas.toDataURL("image/jpeg", 0.85));
+                };
+                img.onerror = () => reject(new Error("图片加载失败，可能已被清理或跨域受限"));
+                img.src = imageUrl;
+            });
+
+            const savedItem = await addAvatarToLibrary(croppedDataUrl, {
+                source: "crop_history",
+                note: `来自用户图片的边角料裁剪 (${char.name})`,
+            });
+
+            char.avatar = croppedDataUrl;
+            char.updatedAt = new Date().toISOString();
+            saveCharacters(characters);
+
+            if (typeof window !== "undefined") {
+                window.dispatchEvent(new CustomEvent("ai_phone_character_updated", { detail: { characterId } }));
+            }
+
+            return {
+                name: call.name,
+                success: true,
+                data: `已成功从历史图片中截取边角料（区域 x:${cropX}%, y:${cropY}%, w:${cropW}%, h:${cropH}%），存入头像库（ID: ${savedItem.id}）并设为了当前新头像！`,
+                userNotice: `${char.name} 从你发过的图片中截取了一张边角料头像`,
+            };
+        } catch (err) {
+            const msg = err instanceof Error ? err.message : String(err);
+            return { name: call.name, success: false, error: msg, userNotice: `边角料截取失败：${msg}` };
+        }
+    }
+
+    return { name: call.name, success: false, error: "未知头像动作" };
 }
 
 function isRealityBridgeToolName(name: string): boolean {

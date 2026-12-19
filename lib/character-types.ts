@@ -12,6 +12,9 @@ export type Character = {
   createdAt: string;
   updatedAt: string;
 
+  // 自主换头像
+  allowAutoChangeAvatar?: boolean;
+
   // 画布坐标与渲染属性
   canvasX?: number;
   canvasY?: number;

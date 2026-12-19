@@ -35,7 +35,8 @@ import {
 import { clearChatOfflineTurns } from "@/lib/chat-offline-storage";
 import { removeChatSessionCompletely } from "@/lib/chat-session-remove";
 import { triggerDeleteFriendReaction } from "@/lib/friend-request-engine";
-import { loadCharacters } from "@/lib/character-storage";
+import { loadCharacters, saveCharacters } from "@/lib/character-storage";
+import { loadAvatarLibrary, addAvatarToLibrary, deleteAvatarFromLibrary, type CustomAvatarItem, CUSTOM_AVATARS_UPDATED_EVENT } from "@/lib/avatar-library-storage";
 import { isAgentComputerConfigured } from "@/lib/agent-computer";
 import { CharacterComputerPage } from "./character-computer-page";
 import { resolveUserIdentity, loadBindingConfig, loadPresets, resolveBinding } from "@/lib/settings-storage";
@@ -418,6 +419,37 @@ export function ChatSettingsPanel({
     const [editingBilingualPrompt, setEditingBilingualPrompt] = useState(false);
     const [editingCSS, setEditingCSS] = useState(false);
     const [showScreenEffects, setShowScreenEffects] = useState(false);
+    const [showAvatarLibrary, setShowAvatarLibrary] = useState(false);
+    const [avatarList, setAvatarList] = useState<CustomAvatarItem[]>([]);
+    const [autoChangeAvatar, setAutoChangeAvatar] = useState(() => {
+        if (session.isGroup) return false;
+        const chars = loadCharacters();
+        const current = chars.find(c => c.id === session.contactId);
+        return current?.allowAutoChangeAvatar === true;
+    });
+
+    useEffect(() => {
+        const updateAvatars = () => {
+            loadAvatarLibrary().then(setAvatarList);
+        };
+        updateAvatars();
+        window.addEventListener(CUSTOM_AVATARS_UPDATED_EVENT, updateAvatars);
+        return () => window.removeEventListener(CUSTOM_AVATARS_UPDATED_EVENT, updateAvatars);
+    }, []);
+
+    const toggleAutoChangeAvatar = (enabled: boolean) => {
+        setAutoChangeAvatar(enabled);
+        if (!session.isGroup && session.contactId) {
+            const chars = loadCharacters();
+            const target = chars.find(c => c.id === session.contactId);
+            if (target) {
+                target.allowAutoChangeAvatar = enabled;
+                target.updatedAt = new Date().toISOString();
+                saveCharacters(chars);
+                window.dispatchEvent(new CustomEvent("ai_phone_character_updated", { detail: { characterId: target.id } }));
+            }
+        }
+    };
     const [showSearch, setShowSearch] = useState(false);
     // TA 的电脑：翻看角色云端电脑（连接了角色电脑才显示入口）
     const [showComputer, setShowComputer] = useState(false);
@@ -1150,6 +1182,33 @@ export function ChatSettingsPanel({
                                 <ChevronRight size={16} />
                             </div>
                         </button>
+                        {!session.isGroup && (
+                            <>
+                                <div className="menu-item">
+                                    <ChatInfoIcon icon={Smile} color={BINDING_ACCENTS.voice} />
+                                    <div className="menu-label-group">
+                                        <span className="menu-label">自主换头像</span>
+                                        <span className="menu-desc">开启后角色可自主从头像库或聊天图片裁剪更换头像</span>
+                                    </div>
+                                    <div className="menu-right">
+                                        <Toggle
+                                            checked={autoChangeAvatar}
+                                            onChange={toggleAutoChangeAvatar}
+                                        />
+                                    </div>
+                                </div>
+                                <button className="menu-item" onClick={() => setShowAvatarLibrary(true)}>
+                                    <ChatInfoIcon icon={ImageIcon} color={BINDING_ACCENTS.api} />
+                                    <div className="menu-label-group">
+                                        <span className="menu-label">头像库</span>
+                                        <span className="menu-desc">管理导入的头像，当前共 {avatarList.length} 张</span>
+                                    </div>
+                                    <div className="menu-right">
+                                        <ChevronRight size={16} />
+                                    </div>
+                                </button>
+                            </>
+                        )}
                     </>
                 </div>
 
@@ -1654,6 +1713,91 @@ export function ChatSettingsPanel({
                         </div>
                     </PageShell>
                 </div>
+                </div>
+            )}
+            {showAvatarLibrary && (
+                <div className="fixed inset-0 z-50 flex items-center justify-center p-4" style={{ background: "rgba(0,0,0,0.55)", backdropFilter: "blur(6px)" }}>
+                    <div className="flex flex-col w-full max-w-sm max-h-[80vh] rounded-2xl overflow-hidden bg-[var(--c-bubble-user)] border border-[var(--c-border)] shadow-2xl animate-fade-in">
+                        <div className="flex items-center justify-between px-5 py-3 border-b border-[var(--c-border)]">
+                            <span className="font-semibold text-base text-[var(--c-text-title)]">角色头像库</span>
+                            <div className="flex items-center gap-2">
+                                <label className="cursor-pointer text-xs px-2.5 py-1 rounded-lg bg-[var(--c-primary)] text-white hover:opacity-90 flex items-center gap-1">
+                                    <Upload size={13} />
+                                    <span>导入</span>
+                                    <input
+                                        type="file"
+                                        accept="image/*"
+                                        className="hidden"
+                                        onChange={e => {
+                                            const file = e.target.files?.[0];
+                                            if (!file) return;
+                                            const reader = new FileReader();
+                                            reader.onload = async () => {
+                                                const url = reader.result as string;
+                                                await addAvatarToLibrary(url, { source: "user_upload", note: file.name });
+                                                const updated = await loadAvatarLibrary();
+                                                setAvatarList(updated);
+                                            };
+                                            reader.readAsDataURL(file);
+                                            e.target.value = "";
+                                        }}
+                                    />
+                                </label>
+                                <button type="button" className="p-1 rounded-full opacity-60 hover:opacity-100" onClick={() => setShowAvatarLibrary(false)}>
+                                    <X size={18} />
+                                </button>
+                            </div>
+                        </div>
+                        <div className="flex-1 overflow-y-auto p-4">
+                            {avatarList.length === 0 ? (
+                                <div className="text-center py-10 opacity-50 text-sm">
+                                    头像库暂无头像，点击右上角「导入」上传
+                                </div>
+                            ) : (
+                                <div className="grid grid-cols-3 gap-3">
+                                    {avatarList.map(a => (
+                                        <div key={a.id} className="relative group rounded-xl overflow-hidden border border-[var(--c-border)] aspect-square bg-[var(--c-input)]">
+                                            <img src={a.dataUrl} alt="" className="w-full h-full object-cover" />
+                                            <div className="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center gap-2">
+                                                {!session.isGroup && session.contactId && (
+                                                    <button
+                                                        type="button"
+                                                        title="设为角色当前头像"
+                                                        className="p-1.5 rounded-full bg-white/20 text-white hover:bg-white/40"
+                                                        onClick={() => {
+                                                            const chars = loadCharacters();
+                                                            const target = chars.find(c => c.id === session.contactId);
+                                                            if (target) {
+                                                                target.avatar = a.dataUrl;
+                                                                target.updatedAt = new Date().toISOString();
+                                                                saveCharacters(chars);
+                                                                window.dispatchEvent(new CustomEvent("ai_phone_character_updated", { detail: { characterId: target.id } }));
+                                                            }
+                                                            setShowAvatarLibrary(false);
+                                                        }}
+                                                    >
+                                                        <Sparkles size={14} />
+                                                    </button>
+                                                )}
+                                                <button
+                                                    type="button"
+                                                    title="从头像库删除"
+                                                    className="p-1.5 rounded-full bg-red-500/80 text-white hover:bg-red-600"
+                                                    onClick={async () => {
+                                                        await deleteAvatarFromLibrary(a.id);
+                                                        const updated = await loadAvatarLibrary();
+                                                        setAvatarList(updated);
+                                                    }}
+                                                >
+                                                    <Trash2 size={14} />
+                                                </button>
+                                            </div>
+                                        </div>
+                                    ))}
+                                </div>
+                            )}
+                        </div>
+                    </div>
                 </div>
             )}
             {showStatusRegionDialog && (

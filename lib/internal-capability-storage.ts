@@ -16,6 +16,7 @@ export const LOCAL_DATA_LIBRARY_CAPABILITY_ID = "local_data_library";
 export const TOOLBOX_MANAGEMENT_CAPABILITY_ID = "toolbox_management";
 export const TIMED_WAKE_CAPABILITY_ID = "timed_wake";
 export const REALITY_BRIDGE_CAPABILITY_ID = "reality_bridge_send";
+export const AVATAR_CUSTOMIZATION_CAPABILITY_ID = "avatar_customization";
 
 export type InternalToolDefinition = {
     name: string;
@@ -1178,6 +1179,78 @@ const TOOLBOX_MANAGEMENT_USAGE_GUIDE = [
     "说明：与 REST 工具对应动作类似，只能操作 AI 自己创建的组合工具或组合工具套件。",
 ].join("\n");
 
+const AVATAR_CUSTOMIZATION_USAGE_GUIDE = [
+    "以下是你获取指令的返回结果：",
+    "动作套件：自主换头像",
+    "用途：当你觉得需要更换头像、或者双方聊到头像相关话题时，自主选择更换头像。",
+    "",
+    "可用动作：",
+    "1. 动作：查看头像库",
+    "   用途：查看用户已导入头像库的所有可用头像列表。",
+    "   参数：{}",
+    "   示例：[执行动作:查看头像库({})]",
+    "",
+    "2. 动作：更换头像",
+    "   用途：从头像库中选中一张头像（提供 avatarId 或 index）将其设为自己的当前头像。",
+    "   参数：",
+    "     - avatarId (string, 可选): 头像库中的头像ID",
+    "     - index (number, 可选): 头像列表序号（从0开始）",
+    "   示例：[执行动作:更换头像({\"index\":0})]",
+    "",
+    "3. 动作：边角料截取头像",
+    "   用途：从用户之前发送过的某张图片中，选取一块区域截取并裁剪，存入头像库并立即设为自己的新头像。",
+    "   参数：",
+    "     - messageId (string, 可选): 包含图片的聊天消息ID（不填则默认最近一张用户图片）",
+    "     - x (number, 必填): 裁剪左上角百分比 X（0~100）",
+    "     - y (number, 必填): 裁剪左上角百分比 Y（0~100）",
+    "     - width (number, 必填): 裁剪宽度百分比（0~100）",
+    "     - height (number, 必填): 裁剪高度百分比（0~100）",
+    "   示例：[执行动作:边角料截取头像({\"x\":20,\"y\":20,\"width\":60,\"height\":60})]",
+].join("\n");
+
+const AVATAR_LIST_PARAMETER_SCHEMA = JSON.stringify({
+    type: "object",
+    properties: {},
+});
+
+const AVATAR_CHANGE_PARAMETER_SCHEMA = JSON.stringify({
+    type: "object",
+    properties: {
+        avatarId: { type: "string", description: "头像ID" },
+        index: { type: "number", description: "头像序号（从0开始）" },
+    },
+});
+
+const AVATAR_CROP_PARAMETER_SCHEMA = JSON.stringify({
+    type: "object",
+    properties: {
+        messageId: { type: "string", description: "图片消息ID，可选" },
+        x: { type: "number", description: "裁剪区域左上角 X 百分比 (0~100)" },
+        y: { type: "number", description: "裁剪区域左上角 Y 百分比 (0~100)" },
+        width: { type: "number", description: "裁剪宽度百分比 (0~100)" },
+        height: { type: "number", description: "裁剪高度百分比 (0~100)" },
+    },
+    required: ["x", "y", "width", "height"],
+});
+
+const AVATAR_CUSTOMIZATION_SUBTOOLS: InternalToolDefinition[] = [
+    {
+        name: "查看头像库",
+        description: "查看头像库中的全部可用头像。",
+        parameterSchema: AVATAR_LIST_PARAMETER_SCHEMA,
+    },
+    {
+        name: "更换头像",
+        description: "从头像库中挑选一张图片设置为自己的头像。",
+        parameterSchema: AVATAR_CHANGE_PARAMETER_SCHEMA,
+    },
+    {
+        name: "边角料截取头像",
+        description: "从用户发送过的图片中截取一部分作为自己的新头像并保存到头像库。",
+        parameterSchema: AVATAR_CROP_PARAMETER_SCHEMA,
+    },
+];
+
 const BUILTIN_INTERNAL_CAPABILITIES: InternalCapabilityConfig[] = [
     {
         id: REALITY_BRIDGE_CAPABILITY_ID,
@@ -1265,6 +1338,15 @@ const BUILTIN_INTERNAL_CAPABILITIES: InternalCapabilityConfig[] = [
         name: "稍后主动联系",
         description: "让角色约定「过一会儿主动联系对方」：现在设定一个延时与想法，到点后由角色决定主动发消息或静默（不是睡觉醒来）。",
         enabled: false,
+        mode: "auto",
+        createdAt: 0,
+        updatedAt: 0,
+    },
+    {
+        id: AVATAR_CUSTOMIZATION_CAPABILITY_ID,
+        name: "自主换头像",
+        description: "从头像库中挑选图片更换当前角色头像，或从用户发过的图片中裁剪局部作为新头像。",
+        enabled: true,
         mode: "auto",
         createdAt: 0,
         updatedAt: 0,
@@ -1382,6 +1464,14 @@ export function getInternalCapabilityToolDefinition(capability: InternalCapabili
             usageGuide: buildRealityBridgeUsageGuide(),
         };
     }
+    if (capability.id === AVATAR_CUSTOMIZATION_CAPABILITY_ID) {
+        return {
+            name: capability.name,
+            description: capability.description,
+            parameterSchema: "{}",
+            usageGuide: AVATAR_CUSTOMIZATION_USAGE_GUIDE,
+        };
+    }
     return null;
 }
 
@@ -1476,6 +1566,9 @@ export function getInternalCapabilitySubToolDefinition(
     if (capability.id === REALITY_BRIDGE_CAPABILITY_ID) {
         return realityBridgeSubTools().find(tool => tool.name === name) ?? null;
     }
+    if (capability.id === AVATAR_CUSTOMIZATION_CAPABILITY_ID) {
+        return AVATAR_CUSTOMIZATION_SUBTOOLS.find(tool => tool.name === name) ?? null;
+    }
     return null;
 }
 
@@ -1499,6 +1592,9 @@ export function getInternalCapabilitySubToolDefinitions(
     }
     if (capability.id === REALITY_BRIDGE_CAPABILITY_ID) {
         return realityBridgeSubTools();
+    }
+    if (capability.id === AVATAR_CUSTOMIZATION_CAPABILITY_ID) {
+        return AVATAR_CUSTOMIZATION_SUBTOOLS;
     }
     return [];
 }
