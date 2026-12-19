@@ -28,6 +28,7 @@ export interface ParsedMessagePart {
     content: string;
     mediaType?: ChatMessage["mediaType"];
     mediaData?: ChatMessage["mediaData"];
+    mediaUrl?: string;
 }
 
 export interface ParsedAIResponse {
@@ -368,6 +369,26 @@ const RICH_PATTERNS: {
     {
         regex: /\[拒绝代付\]/,
         build: () => ({ content: "", mediaType: "decline_payment_request" as const }),
+    },
+    {
+        // 直出文件标签：[文件:文件名]\n文件内容\n[/文件]
+        regex: /\[文件[：:]([^\]]+)\]\s*([\s\S]*?)\s*\[\/文件\]/,
+        build: (m) => {
+            const fileName = m[1].trim() || "document.txt";
+            const fileContent = m[2] || "";
+            const dataUrl = `data:text/plain;charset=utf-8,${encodeURIComponent(fileContent)}`;
+            return {
+                content: fileName,
+                mediaType: "media_file" as const,
+                mediaData: {
+                    fileType: "file" as const,
+                    fileName,
+                    label: fileName,
+                    extractedText: fileContent,
+                },
+                mediaUrl: dataUrl,
+            };
+        },
     },
 ];
 
