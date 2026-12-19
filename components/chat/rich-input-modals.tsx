@@ -3,6 +3,8 @@
 import { useState, useRef, useEffect, useCallback } from "react";
 import { CallSttWarningDialog, hideCallSttWarningPermanently, isCallSttWarningHidden } from "./call-stt-warning-dialog";
 import { isAndroidBrowser } from "./voice-input-platform";
+import { processChatUploadedFile, type ExtractedFileResult } from "@/lib/chat-file-extractor";
+import { FileText, Upload, Loader2 } from "lucide-react";
 
 // ── Photo Input Modal ─────────────────────────────
 
@@ -532,6 +534,100 @@ export function VoiceRecordModal({ characterId, onSend, onClose }: VoiceRecordMo
                         onNeverShow={handleNeverShowSttWarning}
                     />
                 )}
+            </div>
+        </div>
+    );
+}
+
+// ── File Input Modal ─────────────────────────────
+
+interface FileInputModalProps {
+    onSend: (result: ExtractedFileResult) => void;
+    onClose: () => void;
+}
+
+export function FileInputModal({ onSend, onClose }: FileInputModalProps) {
+    const [selectedFile, setSelectedFile] = useState<File | null>(null);
+    const [extracted, setExtracted] = useState<ExtractedFileResult | null>(null);
+    const [loading, setLoading] = useState(false);
+    const [error, setError] = useState("");
+    const fileInputRef = useRef<HTMLInputElement>(null);
+
+    const handleFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
+        const file = e.target.files?.[0];
+        if (!file) return;
+        setSelectedFile(file);
+        setLoading(true);
+        setError("");
+        try {
+            const res = await processChatUploadedFile(file);
+            setExtracted(res);
+            if (res.error) setError(res.error);
+        } catch (err) {
+            setError(err instanceof Error ? err.message : "解析文件失败");
+        } finally {
+            setLoading(false);
+        }
+    };
+
+    return (
+        <div className="modal-overlay" onClick={onClose}>
+            <div onClick={e => e.stopPropagation()} className="modal-dialog">
+                <div className="ts-16 font-semibold text-center text-[var(--c-text)]">发送文件</div>
+                <div
+                    className="w-full rounded-xl flex flex-col items-center justify-center ui-placeholder-gradient overflow-hidden cursor-pointer relative p-5 border border-dashed border-[var(--c-border)]"
+                    style={{ minHeight: "140px" }}
+                    onClick={() => fileInputRef.current?.click()}
+                >
+                    {loading ? (
+                        <div className="flex flex-col items-center gap-2 py-4">
+                            <Loader2 size={30} className="animate-spin text-[var(--c-accent)]" />
+                            <span className="ts-12 text-[var(--c-icon)]">正在解析文件内容...</span>
+                        </div>
+                    ) : selectedFile ? (
+                        <div className="flex flex-col items-center gap-2 py-2 w-full text-center">
+                            <FileText size={36} className="text-[var(--c-primary)]" />
+                            <div className="ts-14 font-medium text-[var(--c-text)] truncate max-w-full px-2">
+                                {selectedFile.name}
+                            </div>
+                            <span className="ts-11 text-[var(--c-icon)]">
+                                {(selectedFile.size / 1024).toFixed(1)} KB · 点击可更换文件
+                            </span>
+                            {extracted?.extractedText && (
+                                <div className="mt-2 text-left w-full max-h-[100px] overflow-y-auto p-2 rounded bg-black/5 ts-11 text-[var(--c-sub)] whitespace-pre-wrap font-mono">
+                                    {extracted.extractedText.slice(0, 300)}
+                                    {extracted.extractedText.length > 300 && "..."}
+                                </div>
+                            )}
+                            {extracted?.imageDataUrl && (
+                                <img src={extracted.imageDataUrl} alt="" className="max-h-[100px] rounded mt-2 object-contain" />
+                            )}
+                        </div>
+                    ) : (
+                        <div className="flex flex-col items-center gap-2 py-4">
+                            <Upload size={32} className="text-[var(--c-icon)]" />
+                            <span className="ts-13 font-medium text-[var(--c-text)]">点击选择或从「文件」App 导入</span>
+                            <span className="ts-11 text-[var(--c-icon)]">支持图片、PDF、Word、TXT、MD、CSV、JSON 等</span>
+                        </div>
+                    )}
+                    <input
+                        ref={fileInputRef}
+                        type="file"
+                        className="hidden"
+                        onChange={handleFileChange}
+                    />
+                </div>
+                {error && <div className="ts-12 text-red-500 text-center">{error}</div>}
+                <div className="flex gap-3 w-full">
+                    <button onClick={onClose} className="ui-btn ui-btn-ghost ui-btn-bordered-ghost flex-1">取消</button>
+                    <button
+                        onClick={() => {
+                            if (extracted) onSend(extracted);
+                        }}
+                        disabled={!extracted || loading}
+                        className="ui-btn ui-btn-success flex-1"
+                    >发送给角色</button>
+                </div>
             </div>
         </div>
     );

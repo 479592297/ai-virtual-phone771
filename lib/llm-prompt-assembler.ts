@@ -1176,6 +1176,10 @@ export function formatRichMediaForHistory(msg: ChatMessage, userName: string, ch
             if (d?.fileType === "image" && isImageGenerationMediaMessage(msg)) {
                 return formatImageGenerationDirective(msg);
             }
+            if (d?.extractedText) {
+                const title = d.fileName || msg.content || "附件文件";
+                return `[用户发送了文件: ${title}]\n文件内容如下：\n${d.extractedText}`;
+            }
             return msg.content;
         case "audio":
             return `[语音条:${d?.label ?? "语音消息"}]`;

@@ -206,6 +206,7 @@ export type ChatMessage = {
         fileType?: "audio" | "image" | "video" | "file";
         fileName?: string;
         fileDuration?: number;
+        extractedText?: string;
         useReferenceImage?: boolean; // AI photo tag: whether to send the character reference image to the generator
         imageGenerationMediaRef?: string;
         imageGenerationPrompt?: string;
