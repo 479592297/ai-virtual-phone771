@@ -846,7 +846,7 @@ async function executeAvatarCustomizationTool(call: ToolCall, context?: ToolExec
             return {
                 name: call.name,
                 success: true,
-                data: "头像库当前为空，用户尚未导入任何头像图片。",
+                data: "头像库当前为空，用户尚未导入任何头像图片。如果你有开启权限，也可以直接用 [执行动作:边角料截取头像({...})] 从用户发过的图片中截取。",
                 userNotice: "已查看头像库（当前为空）",
             };
         }
@@ -854,7 +854,7 @@ async function executeAvatarCustomizationTool(call: ToolCall, context?: ToolExec
         return {
             name: call.name,
             success: true,
-            data: `头像库共有 ${avatars.length} 张头像：\n${summary}`,
+            data: `头像库共有 ${avatars.length} 张头像：\n${summary}\n\n请直接选择一张，立即调用 [执行动作:更换头像({"index":0})]（将0替换为你选的序号）完成换头像，不要停在查看这一步！`,
             userNotice: `已查看头像库（共 ${avatars.length} 张）`,
         };
     }
