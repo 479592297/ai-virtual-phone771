@@ -33,11 +33,12 @@ async function extractDocxText(buffer: ArrayBuffer): Promise<string> {
 // 提取 PDF 中的纯文本
 async function extractPdfText(buffer: ArrayBuffer): Promise<string> {
     const { parsePdfPageRange, inspectPdfFile } = await import("./reading-parser");
-    const meta = await inspectPdfFile(buffer);
+    // pdf.js 会将传入的 ArrayBuffer 转移给 Worker 导致其 detached，因此每次传入独立的副本
+    const meta = await inspectPdfFile(buffer.slice(0));
     const totalPages = meta.totalPages || 1;
     // 限制读取前 30 页，避免超大文件造成卡顿或超出 token
     const maxPages = Math.min(totalPages, 30);
-    const { chunks } = await parsePdfPageRange(buffer, {
+    const { chunks } = await parsePdfPageRange(buffer.slice(0), {
         startPage: 1,
         endPage: maxPages,
     });
