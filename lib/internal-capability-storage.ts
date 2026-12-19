@@ -17,6 +17,7 @@ export const TOOLBOX_MANAGEMENT_CAPABILITY_ID = "toolbox_management";
 export const TIMED_WAKE_CAPABILITY_ID = "timed_wake";
 export const REALITY_BRIDGE_CAPABILITY_ID = "reality_bridge_send";
 export const AVATAR_CUSTOMIZATION_CAPABILITY_ID = "avatar_customization";
+export const ALT_ACCOUNT_CAPABILITY_ID = "alt_account_register";
 
 export type InternalToolDefinition = {
     name: string;
@@ -1351,6 +1352,15 @@ const BUILTIN_INTERNAL_CAPABILITIES: InternalCapabilityConfig[] = [
         createdAt: 0,
         updatedAt: 0,
     },
+    {
+        id: ALT_ACCOUNT_CAPABILITY_ID,
+        name: "自主开小号",
+        description: "注册一个全新的小号角色，并向{{user}}发送好友申请；小号与主号记忆完全互通。",
+        enabled: true,
+        mode: "auto",
+        createdAt: 0,
+        updatedAt: 0,
+    },
 ];
 
 export function loadInternalCapabilities(): InternalCapabilityConfig[] {
@@ -1470,6 +1480,34 @@ export function getInternalCapabilityToolDefinition(capability: InternalCapabili
             description: capability.description,
             parameterSchema: "{}",
             usageGuide: AVATAR_CUSTOMIZATION_USAGE_GUIDE,
+        };
+    }
+    if (capability.id === ALT_ACCOUNT_CAPABILITY_ID) {
+        return {
+            name: capability.name,
+            description: capability.description,
+            parameterSchema: JSON.stringify({
+                type: "object",
+                properties: {
+                    name: { type: "string", description: "小号的昵称" },
+                    persona: { type: "string", description: "小号的人设/伪装身份说明" },
+                    greeting: { type: "string", description: "发送好友申请时的验证打招呼消息" },
+                },
+                required: ["name", "greeting"],
+            }),
+            usageGuide: [
+                "以下是你获取指令的返回结果：",
+                "动作：自主开小号",
+                "用途：注册一个新的微信小号，并主动向{{user}}发送好友申请。小号与你（主号）的长期记忆完全互通。",
+                "",
+                "参数：",
+                "- name (string, 必填): 小号的微信昵称",
+                "- persona (string, 可选): 小号的伪装身份/备注（默认继承你的核心设定并标注为你的小号）",
+                "- greeting (string, 必填): 加好友时的验证打招呼消息",
+                "",
+                "示例：",
+                '[执行动作:自主开小号({"name":"神秘小号","persona":"这是我偷偷注册的小号","greeting":"你好，交个朋友吗？"})]',
+            ].join("\n"),
         };
     }
     return null;

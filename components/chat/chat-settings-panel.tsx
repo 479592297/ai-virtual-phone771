@@ -427,15 +427,35 @@ export function ChatSettingsPanel({
         const current = chars.find(c => c.id === session.contactId);
         return current?.allowAutoChangeAvatar === true;
     });
+    const [allowAltAccount, setAllowAltAccount] = useState(() => {
+        if (session.isGroup) return false;
+        const chars = loadCharacters();
+        const current = chars.find(c => c.id === session.contactId);
+        return current?.allowAltAccount === true;
+    });
 
     useEffect(() => {
         const updateAvatars = () => {
-            loadAvatarLibrary().then(setAvatarList);
+            loadAvatarLibrary(session.isGroup ? undefined : session.contactId).then(setAvatarList);
         };
         updateAvatars();
         window.addEventListener(CUSTOM_AVATARS_UPDATED_EVENT, updateAvatars);
         return () => window.removeEventListener(CUSTOM_AVATARS_UPDATED_EVENT, updateAvatars);
-    }, []);
+    }, [session.contactId, session.isGroup]);
+
+    const toggleAllowAltAccount = (enabled: boolean) => {
+        setAllowAltAccount(enabled);
+        if (!session.isGroup && session.contactId) {
+            const chars = loadCharacters();
+            const target = chars.find(c => c.id === session.contactId);
+            if (target) {
+                target.allowAltAccount = enabled;
+                target.updatedAt = new Date().toISOString();
+                saveCharacters(chars);
+                window.dispatchEvent(new CustomEvent("ai_phone_character_updated", { detail: { characterId: target.id } }));
+            }
+        }
+    };
 
     const toggleAutoChangeAvatar = (enabled: boolean) => {
         setAutoChangeAvatar(enabled);
@@ -1201,12 +1221,25 @@ export function ChatSettingsPanel({
                                     <ChatInfoIcon icon={ImageIcon} color={BINDING_ACCENTS.api} />
                                     <div className="menu-label-group">
                                         <span className="menu-label">头像库</span>
-                                        <span className="menu-desc">管理导入的头像，当前共 {avatarList.length} 张</span>
+                                        <span className="menu-desc">管理该角色的专属头像，当前共 {avatarList.length} 张</span>
                                     </div>
                                     <div className="menu-right">
                                         <ChevronRight size={16} />
                                     </div>
                                 </button>
+                                <div className="menu-item">
+                                    <ChatInfoIcon icon={UserPlus} color={BINDING_ACCENTS.memory} />
+                                    <div className="menu-label-group">
+                                        <span className="menu-label">自主开小号</span>
+                                        <span className="menu-desc">开启后角色可注册小号主动加你好友，且与主号记忆互通</span>
+                                    </div>
+                                    <div className="menu-right">
+                                        <Toggle
+                                            checked={allowAltAccount}
+                                            onChange={toggleAllowAltAccount}
+                                        />
+                                    </div>
+                                </div>
                             </>
                         )}
                     </>
@@ -1734,8 +1767,12 @@ export function ChatSettingsPanel({
                                             const reader = new FileReader();
                                             reader.onload = async () => {
                                                 const url = reader.result as string;
-                                                await addAvatarToLibrary(url, { source: "user_upload", note: file.name });
-                                                const updated = await loadAvatarLibrary();
+                                                await addAvatarToLibrary(url, {
+                                                    characterId: session.isGroup ? undefined : session.contactId,
+                                                    source: "user_upload",
+                                                    note: file.name,
+                                                });
+                                                const updated = await loadAvatarLibrary(session.isGroup ? undefined : session.contactId);
                                                 setAvatarList(updated);
                                             };
                                             reader.readAsDataURL(file);
@@ -1785,7 +1822,7 @@ export function ChatSettingsPanel({
                                                     className="p-1.5 rounded-full bg-red-500/80 text-white hover:bg-red-600"
                                                     onClick={async () => {
                                                         await deleteAvatarFromLibrary(a.id);
-                                                        const updated = await loadAvatarLibrary();
+                                                        const updated = await loadAvatarLibrary(session.isGroup ? undefined : session.contactId);
                                                         setAvatarList(updated);
                                                     }}
                                                 >

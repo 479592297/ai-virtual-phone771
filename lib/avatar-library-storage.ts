@@ -4,6 +4,7 @@ export interface CustomAvatarItem {
     id: string;
     dataUrl: string;
     createdAt: string;
+    characterId?: string; // 绑定所属角色，空值则为早期全局兼容
     source?: "user_upload" | "crop_history";
     note?: string;
 }
@@ -29,7 +30,7 @@ async function getAvatarDb(): Promise<IDBDatabase> {
     });
 }
 
-export async function loadAvatarLibrary(): Promise<CustomAvatarItem[]> {
+export async function loadAvatarLibrary(characterId?: string): Promise<CustomAvatarItem[]> {
     if (typeof window === "undefined" || typeof indexedDB === "undefined") return [];
     try {
         const db = await getAvatarDb();
@@ -38,7 +39,10 @@ export async function loadAvatarLibrary(): Promise<CustomAvatarItem[]> {
             const store = tx.objectStore(AVATAR_STORE_NAME);
             const req = store.getAll();
             req.onsuccess = () => {
-                const results = (req.result || []) as CustomAvatarItem[];
+                let results = (req.result || []) as CustomAvatarItem[];
+                if (characterId) {
+                    results = results.filter(item => item.characterId === characterId);
+                }
                 results.sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
                 resolve(results);
             };
@@ -51,13 +55,14 @@ export async function loadAvatarLibrary(): Promise<CustomAvatarItem[]> {
 
 export async function addAvatarToLibrary(
     dataUrl: string,
-    options?: { source?: "user_upload" | "crop_history"; note?: string }
+    options?: { characterId?: string; source?: "user_upload" | "crop_history"; note?: string }
 ): Promise<CustomAvatarItem> {
     const id = `avatar_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`;
     const item: CustomAvatarItem = {
         id,
         dataUrl,
         createdAt: new Date().toISOString(),
+        characterId: options?.characterId,
         source: options?.source || "user_upload",
         note: options?.note,
     };

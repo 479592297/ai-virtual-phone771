@@ -73,17 +73,35 @@ export async function loadMemoryEntries(characterId: string): Promise<MemoryEntr
     const db = await openDb();
     if (!db) return [];
     try {
-        let entries: MemoryEntry[];
-        try {
-            const tx = db.transaction(STORE_NAME, "readonly");
-            const store = tx.objectStore(STORE_NAME);
-            const idx = store.index("by_character");
-            entries = await runRequest(idx.getAll(characterId));
-        } catch {
-            const tx = db.transaction(STORE_NAME, "readonly");
-            const allEntries: MemoryEntry[] = await runRequest(tx.objectStore(STORE_NAME).getAll());
-            entries = allEntries.filter(entry => entry.characterId === characterId);
+        // 如果该角色是小号（带有 mainCharacterId），则自动合并读取主号及小号的所有记忆，实现记忆互通
+        const { loadCharacters } = await import("./character-storage");
+        const allChars = loadCharacters();
+        const currentChar = allChars.find(c => c.id === characterId);
+        const targetIds = new Set<string>([characterId]);
+        if (currentChar?.mainCharacterId) {
+            targetIds.add(currentChar.mainCharacterId);
         }
+        // 如果是主号，也把关联的小号记忆一并读入，做到双向互通
+        allChars.forEach(c => {
+            if (c.mainCharacterId === characterId) targetIds.add(c.id);
+        });
+
+        let entries: MemoryEntry[] = [];
+        const tx = db.transaction(STORE_NAME, "readonly");
+        const store = tx.objectStore(STORE_NAME);
+        if (targetIds.size === 1) {
+            try {
+                const idx = store.index("by_character");
+                entries = await runRequest(idx.getAll(characterId));
+            } catch {
+                const allEntries: MemoryEntry[] = await runRequest(store.getAll());
+                entries = allEntries.filter(entry => entry.characterId === characterId);
+            }
+        } else {
+            const allEntries: MemoryEntry[] = await runRequest(store.getAll());
+            entries = allEntries.filter(entry => targetIds.has(entry.characterId));
+        }
+
         entries.sort((a, b) => a.createdAt.localeCompare(b.createdAt));
         return entries;
     } finally {

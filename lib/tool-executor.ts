@@ -798,6 +798,9 @@ async function executeInternalTool(call: ToolCall, context?: ToolExecutionContex
     if (call.name === "查看头像库" || call.name === "更换头像" || call.name === "边角料截取头像") {
         return executeAvatarCustomizationTool(call, context);
     }
+    if (call.name === "自主开小号") {
+        return executeAltAccountTool(call, context);
+    }
 
     if (call.name !== "写入记忆") return null;
 
@@ -838,7 +841,7 @@ async function executeAvatarCustomizationTool(call: ToolCall, context?: ToolExec
     }
 
     if (call.name === "查看头像库") {
-        const avatars = await loadAvatarLibrary();
+        const avatars = await loadAvatarLibrary(characterId);
         if (avatars.length === 0) {
             return {
                 name: call.name,
@@ -857,7 +860,7 @@ async function executeAvatarCustomizationTool(call: ToolCall, context?: ToolExec
     }
 
     if (call.name === "更换头像") {
-        const avatars = await loadAvatarLibrary();
+        const avatars = await loadAvatarLibrary(characterId);
         if (avatars.length === 0) {
             return { name: call.name, success: false, error: "头像库为空，无法更换头像", userNotice: "换头像失败：头像库为空" };
         }
@@ -933,6 +936,7 @@ async function executeAvatarCustomizationTool(call: ToolCall, context?: ToolExec
             });
 
             const savedItem = await addAvatarToLibrary(croppedDataUrl, {
+                characterId,
                 source: "crop_history",
                 note: `来自用户图片的边角料裁剪 (${char.name})`,
             });
@@ -958,6 +962,68 @@ async function executeAvatarCustomizationTool(call: ToolCall, context?: ToolExec
     }
 
     return { name: call.name, success: false, error: "未知头像动作" };
+}
+
+async function executeAltAccountTool(call: ToolCall, context?: ToolExecutionContext): Promise<ToolResult> {
+    const characterId = context?.characterId;
+    if (!characterId) {
+        return { name: call.name, success: false, error: "未在角色会话上下文中执行" };
+    }
+
+    const characters = loadCharacters();
+    const mainChar = characters.find(c => c.id === characterId);
+    if (!mainChar) {
+        return { name: call.name, success: false, error: "主号角色不存在" };
+    }
+
+    if (!mainChar.allowAltAccount) {
+        return {
+            name: call.name,
+            success: false,
+            error: "用户已关闭该角色的「自主开小号」权限。你不能私自开小号加好友。",
+            userNotice: `${mainChar.name} 尝试开小号，但权限未开启`,
+        };
+    }
+
+    const altName = String(call.args.name || "").trim();
+    const greeting = String(call.args.greeting || "你好，加个好友吧").trim();
+    const altPersona = String(call.args.persona || "").trim();
+    if (!altName) {
+        return { name: call.name, success: false, error: "必须提供小号昵称" };
+    }
+
+    const { createCharacter } = await import("./character-storage");
+    const { addFriendRequest, dispatchFriendRequestUpdated } = await import("./friend-request-storage");
+
+    const rootMainId = mainChar.mainCharacterId || mainChar.id;
+    const altChar = createCharacter({
+        name: altName,
+        avatar: mainChar.avatar,
+        persona: altPersona
+            ? `${altPersona}\n\n（注：你是 ${mainChar.name} 的小号，与主号记忆互通。）`
+            : `${mainChar.persona}\n\n（注：你是 ${mainChar.name} 偷偷注册的小号，与主号记忆互通。）`,
+        personality: mainChar.personality,
+        timeZone: mainChar.timeZone,
+        tags: [...(mainChar.tags || []), "小号"],
+        mainCharacterId: rootMainId,
+    });
+
+    characters.push(altChar);
+    saveCharacters(characters);
+
+    addFriendRequest(altChar.id, greeting, 1);
+    dispatchFriendRequestUpdated();
+
+    if (typeof window !== "undefined") {
+        window.dispatchEvent(new CustomEvent("ai_phone_character_updated", { detail: { characterId: altChar.id } }));
+    }
+
+    return {
+        name: call.name,
+        success: true,
+        data: `已成功注册小号「${altName}」（ID: ${altChar.id}），并向{{user}}发送了好友申请（验证消息：“${greeting}”）。你们的长期记忆已自动打通！`,
+        userNotice: `${mainChar.name} 注册了小号「${altName}」并向你发送了好友申请`,
+    };
 }
 
 function isRealityBridgeToolName(name: string): boolean {

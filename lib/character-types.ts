@@ -14,6 +14,10 @@ export type Character = {
 
   // 自主换头像
   allowAutoChangeAvatar?: boolean;
+  // 自主开小号加好友
+  allowAltAccount?: boolean;
+  // 关联主号 ID（仅小号有此字段，用于与主号互通记忆）
+  mainCharacterId?: string;
 
   // 画布坐标与渲染属性
   canvasX?: number;
