@@ -256,17 +256,21 @@ async function exportIndexedDbSource(
       const rawRecords: StoreRecordBackup[] = [];
       const request = store.openCursor();
 
-      await new Promise<void>((resolve, reject) => {
+      await new Promise<void>((resolve) => {
         request.onsuccess = () => {
           const cursor = request.result;
           if (!cursor) {
             resolve();
             return;
           }
-          rawRecords.push({ key: cursor.primaryKey, value: cursor.value });
-          cursor.continue();
+          try {
+            rawRecords.push({ key: cursor.primaryKey, value: cursor.value });
+            cursor.continue();
+          } catch {
+            resolve();
+          }
         };
-        request.onerror = () => reject(request.error);
+        request.onerror = () => resolve();
       });
 
       // 逐条序列化，并立刻松开原始记录的引用。游标必须先排空（IDB 事务里不能 await），
@@ -310,17 +314,21 @@ async function readKvRecords(source: KvSource): Promise<{ key: string; value: st
     if (Array.from(db.objectStoreNames).includes("entries")) {
       const transaction = db.transaction("entries", "readonly");
       const request = transaction.objectStore("entries").openCursor();
-      await new Promise<void>((resolve, reject) => {
+      await new Promise<void>((resolve) => {
         request.onsuccess = () => {
           const cursor = request.result;
           if (!cursor) return resolve();
-          const record = cursor.value as { key: string; value: string };
-          if (matchesKey(record.key, source)) byKey.set(record.key, record);
-          cursor.continue();
+          try {
+            const record = cursor.value as { key: string; value: string };
+            if (matchesKey(record.key, source)) byKey.set(record.key, record);
+            cursor.continue();
+          } catch {
+            resolve();
+          }
         };
-        request.onerror = () => reject(request.error);
-        transaction.onerror = () => reject(transaction.error);
-        transaction.onabort = () => reject(transaction.error);
+        request.onerror = () => resolve();
+        transaction.onerror = () => resolve();
+        transaction.onabort = () => resolve();
       });
     }
   } catch (error) {
@@ -381,7 +389,7 @@ export async function inspectSource(source: DataSource): Promise<SourceStats> {
         let storeRecords = 0;
         let storeBytes = 0;
 
-        await new Promise<void>((resolve, reject) => {
+        await new Promise<void>((resolve) => {
           request.onsuccess = () => {
             const cursor = request.result;
             if (!cursor) {
@@ -389,12 +397,21 @@ export async function inspectSource(source: DataSource): Promise<SourceStats> {
               return;
             }
             storeRecords += 1;
-            storeBytes += estimateValueBytes(cursor.primaryKey) + estimateValueBytes(cursor.value);
-            cursor.continue();
+            try {
+              storeBytes += estimateValueBytes(cursor.primaryKey) + estimateValueBytes(cursor.value);
+            } catch {
+              storeBytes += 1024;
+            }
+            try {
+              cursor.continue();
+            } catch {
+              resolve();
+            }
           };
-          request.onerror = () => reject(request.error);
-          transaction.onerror = () => reject(transaction.error);
-          transaction.onabort = () => reject(transaction.error);
+          // 遇到损坏或不可读的残片游标时容错跳过，绝不阻塞整个页面统计
+          request.onerror = () => resolve();
+          transaction.onerror = () => resolve();
+          transaction.onabort = () => resolve();
         });
 
         records += storeRecords;
