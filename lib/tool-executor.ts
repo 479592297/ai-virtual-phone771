@@ -998,7 +998,7 @@ async function executeAltAccountTool(call: ToolCall, context?: ToolExecutionCont
     const rootMainId = mainChar.mainCharacterId || mainChar.id;
     const altChar = createCharacter({
         name: altName,
-        avatar: mainChar.avatar,
+        avatar: null, // 小号默认使用经典系统头像，不直接套用主号头像
         persona: altPersona
             ? `${altPersona}\n\n（注：你是 ${mainChar.name} 的小号，与主号记忆互通。）`
             : `${mainChar.persona}\n\n（注：你是 ${mainChar.name} 偷偷注册的小号，与主号记忆互通。）`,

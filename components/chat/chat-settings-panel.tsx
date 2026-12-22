@@ -37,7 +37,7 @@ import { removeChatSessionCompletely } from "@/lib/chat-session-remove";
 import { triggerDeleteFriendReaction } from "@/lib/friend-request-engine";
 import { loadCharacters, saveCharacters } from "@/lib/character-storage";
 import { loadAvatarLibrary, addAvatarToLibrary, deleteAvatarFromLibrary, type CustomAvatarItem, CUSTOM_AVATARS_UPDATED_EVENT } from "@/lib/avatar-library-storage";
-import { isChatSoundEnabled, setChatSoundEnabled, playNewMessageSound } from "@/lib/chat-sound";
+import { isChatSoundEnabled, setChatSoundEnabled, playNewMessageSound, getCustomChatSoundUrl, setCustomChatSoundUrl } from "@/lib/chat-sound";
 import { isAgentComputerConfigured } from "@/lib/agent-computer";
 import { CharacterComputerPage } from "./character-computer-page";
 import { resolveUserIdentity, loadBindingConfig, loadPresets, resolveBinding } from "@/lib/settings-storage";
@@ -400,6 +400,7 @@ export function ChatSettingsPanel({
     const [streamOffline, setStreamOffline] = useState(session.streamOffline === true);
     const [streamDisableAutoScroll, setStreamDisableAutoScroll] = useState(session.streamDisableAutoScroll === true);
     const [soundEnabled, setSoundEnabled] = useState(() => isChatSoundEnabled());
+    const [hasCustomSound, setHasCustomSound] = useState(() => Boolean(getCustomChatSoundUrl()));
     const defaultBilingualPrompt = session.isGroup ? DEFAULT_GROUP_CHAT_BILINGUAL_PROMPT : DEFAULT_CHAT_BILINGUAL_PROMPT;
     const defaultOfflineBilingualPrompt = session.isGroup ? DEFAULT_GROUP_OFFLINE_CHAT_BILINGUAL_PROMPT : DEFAULT_OFFLINE_CHAT_BILINGUAL_PROMPT;
     const [bilingualTranslationPrompt, setBilingualTranslationPrompt] = useState(session.bilingualTranslationPrompt || defaultBilingualPrompt);
@@ -1208,6 +1209,39 @@ export function ChatSettingsPanel({
                                     className="text-xs px-2 py-0.5 rounded border border-[var(--c-border)] opacity-75 hover:opacity-100"
                                     onClick={() => playNewMessageSound()}
                                 >试听</button>
+                                <label className="text-xs px-2 py-0.5 rounded border border-[var(--c-border)] opacity-75 hover:opacity-100 cursor-pointer">
+                                    {hasCustomSound ? "换音频" : "导入"}
+                                    <input
+                                        type="file"
+                                        accept="audio/*"
+                                        className="hidden"
+                                        onChange={e => {
+                                            const file = e.target.files?.[0];
+                                            if (!file) return;
+                                            const reader = new FileReader();
+                                            reader.onload = () => {
+                                                const url = reader.result as string;
+                                                setCustomChatSoundUrl(url);
+                                                setHasCustomSound(true);
+                                                playNewMessageSound();
+                                            };
+                                            reader.readAsDataURL(file);
+                                            e.target.value = "";
+                                        }}
+                                    />
+                                </label>
+                                {hasCustomSound && (
+                                    <button
+                                        type="button"
+                                        title="恢复默认泡泡音"
+                                        className="text-xs text-[var(--c-danger)] opacity-75 hover:opacity-100"
+                                        onClick={() => {
+                                            setCustomChatSoundUrl(null);
+                                            setHasCustomSound(false);
+                                            playNewMessageSound();
+                                        }}
+                                    >重置</button>
+                                )}
                                 <Toggle
                                     checked={soundEnabled}
                                     onChange={c => {

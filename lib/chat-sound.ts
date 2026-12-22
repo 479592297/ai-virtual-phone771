@@ -4,7 +4,9 @@
 import { kvGet, kvSet, registerKvMigration } from "./kv-db";
 
 const CHAT_SOUND_ENABLED_KEY = "ai_phone_chat_sound_enabled_v1";
+const CHAT_CUSTOM_SOUND_URL_KEY = "ai_phone_chat_custom_sound_url_v1";
 registerKvMigration(CHAT_SOUND_ENABLED_KEY);
+registerKvMigration(CHAT_CUSTOM_SOUND_URL_KEY);
 
 export function isChatSoundEnabled(): boolean {
     if (typeof window === "undefined") return false;
@@ -16,6 +18,17 @@ export function isChatSoundEnabled(): boolean {
 export function setChatSoundEnabled(enabled: boolean): void {
     if (typeof window === "undefined") return;
     kvSet(CHAT_SOUND_ENABLED_KEY, enabled ? "1" : "0");
+}
+
+export function getCustomChatSoundUrl(): string | null {
+    if (typeof window === "undefined") return null;
+    return kvGet(CHAT_CUSTOM_SOUND_URL_KEY) || null;
+}
+
+export function setCustomChatSoundUrl(url: string | null): void {
+    if (typeof window === "undefined") return;
+    if (url) kvSet(CHAT_CUSTOM_SOUND_URL_KEY, url);
+    else kvSet(CHAT_CUSTOM_SOUND_URL_KEY, "");
 }
 
 let _audioCtx: AudioContext | null = null;
@@ -42,6 +55,19 @@ function getAudioContext(): AudioContext | null {
  */
 export function playNewMessageSound(): void {
     if (!isChatSoundEnabled()) return;
+
+    // 如果用户上传了自定义提示音，优先播放自定义音频
+    const customUrl = getCustomChatSoundUrl();
+    if (customUrl) {
+        try {
+            const audio = new Audio(customUrl);
+            audio.play().catch(() => {});
+            return;
+        } catch {
+            // fallback to synth below
+        }
+    }
+
     const ctx = getAudioContext();
     if (!ctx) return;
 

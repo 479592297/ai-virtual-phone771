@@ -454,8 +454,8 @@ export function DataManagement({ onNotice }: DataManagementProps) {
 
   const executeExport = (moduleIds: DataModuleId[]) => runAction("导出中", async () => {
     // 本地文件带上云服务连接信息：恢复后云备份直接是通的，不用再走一遍部署；
-    // 强制使用 excludeMedia: true（或者遵循用户选择），避免 1GB+ 媒体压垮 iOS WebKit
-    const shouldExcludeMedia = true;
+    // 默认遵循用户的 excludeMedia 开关（避免 1GB+ 媒体压垮 iOS WebKit，但用户未来可自由勾选开启）
+    const shouldExcludeMedia = cloudConfig.excludeMedia ?? true;
     const { blob, manifest, warnings } = await createBackupBlob(moduleIds, { excludeMedia: shouldExcludeMedia, includeCloudCredentials: true });
     const note = manifest.mediaExcluded ? "（不含图片/多媒体）" : "";
     // 导出侧不静默：数据库打不开 / 关键模块 0 记录必须当面告知，
