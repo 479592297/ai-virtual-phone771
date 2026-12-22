@@ -169,8 +169,8 @@ const CLOUD_CREDENTIAL_SOURCE_INDEX = 900;
 // Modules whose media is kept even in "exclude media" mode (avatars are identity).
 const MEDIA_KEEP_MODULE_IDS = new Set<DataModuleId>(["characters"]);
 
-const MEDIA_DATAURL_RE = /^data:(?:image|audio|video|application\/octet-stream)/i;
-const MEDIA_MIN_BYTES = 2048;
+const MEDIA_DATAURL_RE = /^data:(?:image|audio|video|application\/octet-stream|application\/pdf)/i;
+const MEDIA_MIN_BYTES = 1024;
 
 function stripMediaDeep(value: unknown): unknown {
   if (typeof value === "string") {

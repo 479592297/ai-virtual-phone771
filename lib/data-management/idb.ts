@@ -226,7 +226,18 @@ async function exportIndexedDbSource(
   collector?: MediaCollector,
   excludeMedia = false,
 ): Promise<IndexedDbSourceBackup> {
-  const db = await openDb(source.dbName);
+  // 不含媒体模式下，纯媒体大库（聊天大图/工具附件/本地音乐/大书源）直接跳过，彻底避免 iOS 碰触大文件引发 I/O 异常
+  const PURE_MEDIA_DBS = new Set(["AiPhoneMediaCacheDB", "ai_phone_music_db_v1", "reading-raw-files"]);
+  if (excludeMedia && PURE_MEDIA_DBS.has(source.dbName)) {
+    return { type: "indexeddb", dbName: source.dbName, stores: [] };
+  }
+
+  let db: IDBDatabase | null = null;
+  try {
+    db = await openDb(source.dbName);
+  } catch (err) {
+    return { type: "indexeddb", dbName: source.dbName, stores: [], error: `读取 ${source.dbName} 失败：${err instanceof Error ? err.message : String(err)}` };
+  }
   if (!db) {
     // 打不开 ≠ 没数据：无版本 open 对不存在的库会新建空库并成功返回，
     // 走到这里说明是真报错（被浏览器清除中/损坏/被占用）。必须带出错误，
