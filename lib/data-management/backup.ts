@@ -108,10 +108,14 @@ export async function inspectData(): Promise<DataSnapshot> {
     let bytes = 0;
     const details: ModuleStats["details"] = [];
     for (const source of dataModule.sources) {
-      const stats = await inspectSource(source);
-      records += stats.records;
-      bytes += stats.bytes;
-      details.push(...(stats.details ?? []));
+      try {
+        const stats = await inspectSource(source);
+        records += stats.records;
+        bytes += stats.bytes;
+        details.push(...(stats.details ?? []));
+      } catch (err) {
+        console.warn(`[inspectData] Skip failed source ${source.label ?? source.type}:`, err);
+      }
     }
     totalBytes += bytes;
     totalRecords += records;
@@ -349,9 +353,9 @@ export async function createBackupBlob(moduleIds?: DataModuleId[], options: Back
       let json: string | null = JSON.stringify(built.payload);
       built.payload = null as unknown as ModulePayload;
       const jsonBytes = utf8Bytes(json);
-      const sourceBlob = new Blob([json], { type: "application/json" });
+      // 避免在 iOS 上把大 JSON 封进 Blob 再让 JSZip 读引发「The I/O read operation failed」
+      zip.file(`modules/${dataModule.id}/${String(sourceIndex).padStart(3, "0")}.json`, json);
       json = null;
-      zip.file(`modules/${dataModule.id}/${String(sourceIndex).padStart(3, "0")}.json`, sourceBlob);
 
       let mediaBytes = 0;
       for (const [ref, mediaBlob] of collector.media) {
