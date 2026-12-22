@@ -178,9 +178,43 @@ export function loadNativeTimeline(
 
     // ── Chat messages ──
     const sessions = loadChatSessions();
-    // Include direct chat session AND group sessions where this character participates
+    const currentChar = chars.find(c => c.id === characterId);
+    const rootMainId = currentChar?.mainCharacterId || characterId;
+    // 获取主号以及所有关联小号的 ID 集合，用于双向打通短期聊天动态
+    const familyCharIds = new Set<string>([rootMainId]);
+    chars.forEach(c => {
+        if (c.mainCharacterId === rootMainId) familyCharIds.add(c.id);
+    });
+
+    // Include direct chat sessions of the character AND linked alt/main accounts, PLUS group sessions
     const session = sessions.find(s => !s.isGroup && s.contactId === characterId);
+    const linkedDirectSessions = sessions.filter(s => !s.isGroup && s.contactId !== characterId && familyCharIds.has(s.contactId));
     const groupSessions = sessions.filter(s => s.isGroup && s.participantIds?.includes(characterId));
+
+    // 将关联主号/小号的单聊消息也并入短期时间线，实现主小号短期聊天记录双向互通
+    for (const linked of linkedDirectSessions) {
+        const linkedCharName = chars.find(c => c.id === linked.contactId)?.name || "分号";
+        const linkedMsgs = loadChatMessages(linked.id);
+        for (const msg of linkedMsgs) {
+            if (msg.isRetracted) continue;
+            if (isPromptHiddenChatMessage(msg)) continue;
+            if (options?.afterTimestamp && msg.createdAt <= options.afterTimestamp) continue;
+            if (msg.role === "system" && !isSystemInstructionMessage(msg)) continue;
+            const sender = msg.role === "user" ? userName : (msg.role === "assistant" ? linkedCharName : "系统");
+            const content = stripStateAndInnerForPrompt(msg.content || "");
+            if (!content) continue;
+            const msgLabel = formatPromptEventLabel(`与${linkedCharName}的私聊`, msg.createdAt, timeAware, timestampOptions);
+            entries.push({
+                id: `linked_${linked.id}_${msg.id}`,
+                sourceApp: "chat",
+                sourceDetail: "direct",
+                authorType: msg.role === "user" ? "user" : "character",
+                sessionId: linked.id,
+                timestamp: msg.createdAt,
+                content: `${msgLabel} ${sender}: ${clipTimelineText(content, 500)}`,
+            });
+        }
+    }
 
     // Process group sessions
     for (const gs of groupSessions) {
