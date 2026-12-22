@@ -20,6 +20,7 @@ import { getStatusRegionConfig, isCustomStatusRegionActive } from "@/lib/chat-st
 import { CustomStatusFrame } from "@/components/chat/custom-status-frame";
 import { sendBrowserNotification } from "@/lib/browser-notification";
 import { dispatchChatMessageNotice } from "@/lib/chat-notification-events";
+import { playNewMessageSound } from "@/lib/chat-sound";
 import { shouldSendChatInputOnEnter } from "@/lib/chat-input-keyboard";
 import { useChatBottomReserve } from "./use-chat-bottom-reserve";
 import ReactMarkdown from "react-markdown";
@@ -2059,11 +2060,12 @@ export function ChatRoom({ session, onBack, onDeleted }: ChatRoomProps) {
         if (streamFollowRef.current) return;
         streamFollowRef.current = window.requestAnimationFrame(() => {
             streamFollowRef.current = 0;
+            if (session.streamDisableAutoScroll) return; // 开关开启：绝不强制拽回底部
             if (!isNearBottomRef.current) return;
             const el = scrollRef.current;
             if (el) el.scrollTop = el.scrollHeight;
         });
-    }, []);
+    }, [session.streamDisableAutoScroll]);
     useLayoutEffect(() => {
         if (!streamPreview && !offlineStreamPreview) return;
         followStreamScroll();
@@ -3324,6 +3326,7 @@ export function ChatRoom({ session, onBack, onDeleted }: ChatRoomProps) {
                 isGeneratingRef.current = false;
                 setIsGenerating(false);
                 clearGenerationLock(session.id);
+                playNewMessageSound();
                 if (!mountedRef.current) {
                     window.dispatchEvent(new CustomEvent(CHAT_BG_COMPLETE, { detail: { sessionId: session.id } }));
                 }
@@ -3868,6 +3871,7 @@ export function ChatRoom({ session, onBack, onDeleted }: ChatRoomProps) {
                 isGeneratingRef.current = false;
                 setIsGenerating(false);
                 clearGenerationLock(session.id);
+                playNewMessageSound();
                 if (!mountedRef.current) {
                     window.dispatchEvent(new CustomEvent(CHAT_BG_COMPLETE, { detail: { sessionId: session.id } }));
                 }

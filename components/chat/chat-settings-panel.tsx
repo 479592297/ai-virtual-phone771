@@ -37,6 +37,7 @@ import { removeChatSessionCompletely } from "@/lib/chat-session-remove";
 import { triggerDeleteFriendReaction } from "@/lib/friend-request-engine";
 import { loadCharacters, saveCharacters } from "@/lib/character-storage";
 import { loadAvatarLibrary, addAvatarToLibrary, deleteAvatarFromLibrary, type CustomAvatarItem, CUSTOM_AVATARS_UPDATED_EVENT } from "@/lib/avatar-library-storage";
+import { isChatSoundEnabled, setChatSoundEnabled, playNewMessageSound } from "@/lib/chat-sound";
 import { isAgentComputerConfigured } from "@/lib/agent-computer";
 import { CharacterComputerPage } from "./character-computer-page";
 import { resolveUserIdentity, loadBindingConfig, loadPresets, resolveBinding } from "@/lib/settings-storage";
@@ -397,6 +398,8 @@ export function ChatSettingsPanel({
     // 流式生成：按会话区分（线上/线下），存 ChatSession 字段，默认关
     const [streamOnline, setStreamOnline] = useState(session.streamOnline === true);
     const [streamOffline, setStreamOffline] = useState(session.streamOffline === true);
+    const [streamDisableAutoScroll, setStreamDisableAutoScroll] = useState(session.streamDisableAutoScroll === true);
+    const [soundEnabled, setSoundEnabled] = useState(() => isChatSoundEnabled());
     const defaultBilingualPrompt = session.isGroup ? DEFAULT_GROUP_CHAT_BILINGUAL_PROMPT : DEFAULT_CHAT_BILINGUAL_PROMPT;
     const defaultOfflineBilingualPrompt = session.isGroup ? DEFAULT_GROUP_OFFLINE_CHAT_BILINGUAL_PROMPT : DEFAULT_OFFLINE_CHAT_BILINGUAL_PROMPT;
     const [bilingualTranslationPrompt, setBilingualTranslationPrompt] = useState(session.bilingualTranslationPrompt || defaultBilingualPrompt);
@@ -1172,6 +1175,45 @@ export function ChatSettingsPanel({
                                     onChange={c => {
                                         setStreamOffline(c);
                                         updateSession({ streamOffline: c });
+                                    }}
+                                />
+                            </div>
+                        </div>
+                        <div className="menu-item">
+                            <ChatInfoIcon icon={Sparkles} color={BINDING_ACCENTS.api} />
+                            <div className="menu-label-group">
+                                <span className="menu-label">流式停止自动置底</span>
+                                <span className="menu-desc">开启后翻到上面看旧消息时，新字不会把你强制拉回底部</span>
+                            </div>
+                            <div className="menu-right">
+                                <Toggle
+                                    checked={streamDisableAutoScroll}
+                                    onChange={c => {
+                                        setStreamDisableAutoScroll(c);
+                                        updateSession({ streamDisableAutoScroll: c });
+                                    }}
+                                />
+                            </div>
+                        </div>
+                        <div className="menu-item">
+                            <ChatInfoIcon icon={Mic} color={BINDING_ACCENTS.voice} />
+                            <div className="menu-label-group">
+                                <span className="menu-label">新消息通知铃声</span>
+                                <span className="menu-desc">AI 回复完成在最后一条响铃（清脆叮咚泡泡音）</span>
+                            </div>
+                            <div className="menu-right flex items-center gap-1.5">
+                                <button
+                                    type="button"
+                                    title="试听铃声"
+                                    className="text-xs px-2 py-0.5 rounded border border-[var(--c-border)] opacity-75 hover:opacity-100"
+                                    onClick={() => playNewMessageSound()}
+                                >试听</button>
+                                <Toggle
+                                    checked={soundEnabled}
+                                    onChange={c => {
+                                        setSoundEnabled(c);
+                                        setChatSoundEnabled(c);
+                                        if (c) playNewMessageSound();
                                     }}
                                 />
                             </div>
