@@ -656,11 +656,35 @@ export function DataManagement({ onNotice }: DataManagementProps) {
             <DataSettingsIcon icon={Archive} color={CONTENT_APP_ACCENTS.moments} />
             <div className="menu-label-group">
               <span className="menu-label">图片/多媒体文件自动压缩及清理</span>
-              <span className="menu-desc">开启后每天最多执行一次：4 天以上压缩聊天、朋友圈、小红书动态图片；7 天以上清理聊天图片、朋友圈/小红书真实图和本地音乐。壁纸、图标、dock、字体等常驻资源不纳入自动清理。</span>
+              <span className="menu-desc">开启后自动在后台无感瘦身生图与聊天缓存。壁纸、图标、字体和角色头像完全不受影响。</span>
             </div>
             <span className="menu-right">
               <Toggle checked={mediaConfig.enabled} onChange={updateMediaMaintenance} disabled={Boolean(busy)} />
             </span>
+          </div>
+          <div className="menu-item data-readonly-item">
+            <div className="menu-label-group">
+              <span className="menu-label">清理保留时间</span>
+              <span className="menu-desc">只清理该天数之前的聊天生图与媒体图片</span>
+            </div>
+            <div className="menu-right data-inline-actions">
+              <Select
+                value={String(mediaConfig.cleanAfterDays ?? 7)}
+                onChange={(e) => {
+                  const days = Number(e.target.value);
+                  const next = saveMediaMaintenanceConfig({ ...mediaConfig, cleanAfterDays: days });
+                  setMediaConfig(next);
+                }}
+              >
+                <option value="1">清理 1 天前</option>
+                <option value="2">清理 2 天前</option>
+                <option value="3">清理 3 天前</option>
+                <option value="5">清理 5 天前</option>
+                <option value="7">清理 7 天前（默认）</option>
+                <option value="14">清理 14 天前</option>
+                <option value="30">清理 30 天前</option>
+              </Select>
+            </div>
           </div>
           <div className="menu-item data-readonly-item">
             <div className="menu-label-group">

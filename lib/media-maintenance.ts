@@ -24,6 +24,7 @@ import type { XiaohongshuNote, XiaohongshuState } from "./xiaohongshu-types";
 
 export type MediaMaintenanceConfig = {
   enabled: boolean;
+  cleanAfterDays?: number; // 自定义清理几天前的数据，默认 7 天
 };
 
 export type OrphanThemeCleanupResult = {
@@ -88,11 +89,15 @@ export function loadMediaMaintenanceConfig(): MediaMaintenanceConfig {
   const parsed = parseJsonObject<Partial<MediaMaintenanceConfig>>(kvGet(CONFIG_KEY));
   return {
     enabled: parsed?.enabled === true,
+    cleanAfterDays: typeof parsed?.cleanAfterDays === "number" ? parsed.cleanAfterDays : 7,
   };
 }
 
 export function saveMediaMaintenanceConfig(config: MediaMaintenanceConfig): MediaMaintenanceConfig {
-  const next = { enabled: config.enabled === true };
+  const next = {
+    enabled: config.enabled === true,
+    cleanAfterDays: typeof config.cleanAfterDays === "number" ? config.cleanAfterDays : 7,
+  };
   kvSet(CONFIG_KEY, JSON.stringify(next));
   return next;
 }
@@ -337,7 +342,7 @@ export async function cleanChatXiaohongshuShareImage(message: ChatMessage, nowIs
   return estimateValueBytes(assetId);
 }
 
-async function runChatImageMaintenance(result: MediaMaintenanceResult, nowMs: number, nowIso: string): Promise<void> {
+async function runChatImageMaintenance(result: MediaMaintenanceResult, nowMs: number, nowIso: string, cleanThresholdMs = CLEAN_AFTER_MS): Promise<void> {
   // 采用分批轻量游标，避免 toArray() 一次性把 1GB+ 消息全拉到内存导致 iOS WebKit OOM 崩溃
   const totalCount = await chatDb.messages.count().catch(() => 0);
   const CHUNK_SIZE = 50;
@@ -351,7 +356,7 @@ async function runChatImageMaintenance(result: MediaMaintenanceResult, nowMs: nu
     const isXiaohongshuShareImage = isChatXiaohongshuShareImage(message);
     if (!isRegularImage && !isXiaohongshuShareImage) continue;
     if (isRegularImage && !message.mediaUrl && !message.mediaData?.imageGenerationMediaRef) continue;
-    if (isOlderThan(message.createdAt, CLEAN_AFTER_MS, nowMs)) {
+    if (isOlderThan(message.createdAt, cleanThresholdMs, nowMs)) {
       result.freedBytes += isXiaohongshuShareImage
         ? await cleanChatXiaohongshuShareImage(message, nowIso).catch(() => 0)
         : await cleanChatImage(message, nowIso).catch(() => 0);
@@ -804,9 +809,12 @@ export async function runMediaMaintenance(options: { force?: boolean; auto?: boo
   activeRun = (async () => {
     const startedAt = new Date().toISOString();
     const nowMs = Date.now();
+    const cfg = loadMediaMaintenanceConfig();
+    const cleanDays = typeof cfg.cleanAfterDays === "number" ? Math.max(1, cfg.cleanAfterDays) : 7;
+    const cleanThresholdMs = cleanDays * 24 * 60 * 60 * 1000;
     const result = createEmptyResult(startedAt);
     try {
-      await runChatImageMaintenance(result, nowMs, startedAt);
+      await runChatImageMaintenance(result, nowMs, startedAt, cleanThresholdMs);
       await runMomentImageMaintenance(result, nowMs, startedAt);
       await runXiaohongshuImageMaintenance(result, nowMs, startedAt);
       await runMusicMaintenance(result, nowMs);
