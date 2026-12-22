@@ -338,8 +338,15 @@ export async function cleanChatXiaohongshuShareImage(message: ChatMessage, nowIs
 }
 
 async function runChatImageMaintenance(result: MediaMaintenanceResult, nowMs: number, nowIso: string): Promise<void> {
-  const messages = await chatDb.messages.toArray().catch(() => []);
-  for (const message of messages) {
+  // 采用分批轻量游标，避免 toArray() 一次性把 1GB+ 消息全拉到内存导致 iOS WebKit OOM 崩溃
+  const totalCount = await chatDb.messages.count().catch(() => 0);
+  const CHUNK_SIZE = 50;
+  for (let offset = 0; offset < totalCount; offset += CHUNK_SIZE) {
+    const messages = await chatDb.messages.offset(offset).limit(CHUNK_SIZE).toArray().catch(() => []);
+    if (messages.length === 0) break;
+    // 每一小批处理完给 UI 线程让出 20ms，平滑平摊 CPU 与 I/O
+    await new Promise(res => setTimeout(res, 20));
+    for (const message of messages) {
     const isRegularImage = isChatImageMessage(message);
     const isXiaohongshuShareImage = isChatXiaohongshuShareImage(message);
     if (!isRegularImage && !isXiaohongshuShareImage) continue;
@@ -358,6 +365,7 @@ async function runChatImageMaintenance(result: MediaMaintenanceResult, nowMs: nu
       result.freedBytes += compacted.freedBytes;
       if (compacted.changed) result.chatImagesCompressed += 1;
     }
+  }
   }
 }
 
