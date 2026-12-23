@@ -448,7 +448,7 @@ function FlipTransitionOverlay({ transit }: { transit: TransitionState }) {
                 <div className="w-full h-full bg-[#9b8aaa]" />
               )}
             </div>
-            {isStart && <div className="char-polaroid-text">{char.name || "UNNAMED"}</div>}
+            {isStart && <div className="char-polaroid-text">{char.name || "未命名"}</div>}
           </div>
         </div>
 
@@ -1061,7 +1061,7 @@ function CharListView({
   return (
     <>
       <PageShell
-        title={<strong style={{ fontWeight: 900, fontFamily: 'Impact, "Arial Black", sans-serif', fontSize: '1.15em', letterSpacing: '0.04em' }}>TARGET ARCHIVES</strong>}
+        title={<strong style={{ fontWeight: 900, fontSize: '1.1em', letterSpacing: '0.04em' }}>角色档案</strong>}
         leftAction={
           <button
             className="flex items-center justify-center w-[34px] h-[34px] rounded-full bg-black/5 text-[#666] hover:bg-black/10 transition-colors"
@@ -1102,20 +1102,20 @@ function CharListView({
             <div className="wt-bottom-pill">
               <button className="wt-bottom-pill-btn" onClick={() => { pendingActionRef.current = 'import'; setShowStylePicker(true); }}>
                 <IconImport />
-                <span>IMPORT</span>
+                <span>导入</span>
               </button>
               <button className="wt-bottom-pill-btn" onClick={() => { pendingActionRef.current = 'create'; setShowStylePicker(true); }}>
                 <IconPlus />
-                <span>CREATE</span>
+                <span>新建</span>
               </button>
               {isEditing && (
                 <button className="wt-bottom-pill-btn" onClick={() => setIsPropsMenuOpen(true)}>
-                  <IconPlus /> <span>PROPS</span>
+                  <IconPlus /> <span>道具</span>
                 </button>
               )}
               <button className="wt-bottom-pill-btn wt-bottom-pill-active" onClick={() => setShowNpcGen(true)}>
                 <IconPlus />
-                <span>NPC</span>
+                <span>配角</span>
               </button>
               <input
                 ref={fileRef} type="file" accept=".json,.png,image/png,application/json" className="hidden"
@@ -1167,7 +1167,7 @@ function CharListView({
               <IconCamera size={44} />
             </div>
             <p className="char-empty-text">这份卷宗还是空的</p>
-            <p className="char-empty-sub">CREATE 建人 · NPC 生成配角 · 或从别的卷宗拖人进来</p>
+            <p className="char-empty-sub">新建角色 · 生成配角 · 或从别的卷宗拖人进来</p>
           </div>
         ) : (
           <div className="char-infinite-container absolute w-0 h-0 origin-top-left" style={{ transform: `translate(${pan.x}px, ${pan.y}px) scale(${pan.zoom})` }}>
@@ -1227,7 +1227,7 @@ function CharListView({
                   <div className={`char-polaroid-tape-base ${tapeStyles[tapeMod]}`} style={{ top: -10, width: tapeWidth, transform: `translateX(-50%) rotate(${tapeRot}deg)` }} />
                   {hash % 3 === 0 && (
                     <div className="char-clue-label" style={{ top: -10, left: -6, transform: `rotate(${-(char.canvasRot || 0) - 5}deg)` }}>
-                      0{idx + 1} ASSET
+                      0{idx + 1} 档案
                     </div>
                   )}
                   <div className="char-polaroid-img-wrapper" style={{ boxShadow: "inset 0 0 10px rgba(0,0,0,0.1)" }}>
@@ -1249,7 +1249,7 @@ function CharListView({
                       <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="1"></circle><circle cx="19" cy="12" r="1"></circle><circle cx="5" cy="12" r="1"></circle></svg>
                     </button>
                   </div>
-                  <div className="char-polaroid-text" style={{ fontSize: 12.5 }}>{char.name || "UNNAMED"}</div>
+                  <div className="char-polaroid-text" style={{ fontSize: 12.5 }}>{char.name || "未命名"}</div>
                 </DraggableNode>
               );
             })}
@@ -1328,7 +1328,7 @@ function CharListView({
                     <CharAvatarFallback name={pendingPlacementChar.name} size="100%" />
                   )}
                 </div>
-                <div className="char-polaroid-text ts-10">{pendingPlacementChar.name || "UNNAMED"}</div>
+                <div className="char-polaroid-text ts-10">{pendingPlacementChar.name || "未命名"}</div>
               </div>
             ) : pendingBgType ? (
               <div className="scale-[0.6] origin-center">
@@ -1516,7 +1516,7 @@ function CharListView({
             >
               {/* tape decoration on top */}
               <div className="absolute rounded-[1px]" style={{ top: -6, left: '50%', marginLeft: -18, width: 36, height: 12, background: 'rgba(255,255,255,0.55)', transform: 'rotate(1deg)' }} />
-              <div className="text-center ts-12 font-bold text-[#4a3f2f] mb-3 tracking-[1px] uppercase">Select Format</div>
+              <div className="text-center ts-12 font-bold text-[#4a3f2f] mb-3 tracking-[1px]">选择照片比例</div>
               <div className="flex gap-1.5 justify-center">
                 {[
                   { label: '正方', cls: 'ratio-square' },
@@ -1586,7 +1586,7 @@ function CharListView({
               }}
             >
               <div className="absolute rounded-[1px]" style={{ top: -6, left: '50%', marginLeft: -18, width: 36, height: 12, background: 'rgba(255,255,255,0.55)', transform: 'rotate(0.5deg)' }} />
-              <div className="text-center ts-12 font-bold text-[#4a3f2f] mb-3 tracking-[1px] uppercase">Add Props</div>
+              <div className="text-center ts-12 font-bold text-[#4a3f2f] mb-3 tracking-[1px]">添加道具</div>
               <div className="flex gap-1.5 justify-center flex-wrap">
                 {([
                   { type: 'a4' as const, label: '档案', w: 200, h: 280, scale: 0.16 },
@@ -2057,7 +2057,7 @@ function CharArchiveView({
     if (onSave) {
       const trimmedBrief = briefPersona.trim();
       onSave({
-        name: name.trim() || char.name || "UNNAMED",
+        name: name.trim() || char.name || "未命名",
         persona,
         personality: personality.trim() || undefined,
         briefPersona: trimmedBrief || undefined,
@@ -2116,7 +2116,7 @@ function CharArchiveView({
   }
 
   // Helper limits
-  const personaText = persona || "NO DATA AVAILABLE.";
+  const personaText = persona || "暂无设定。";
   const timeZoneOptions = getCharacterTimeZoneOptions(timeZone || timeZoneSearch);
   const timeZoneQuery = timeZoneSearch.trim().toLowerCase();
   const matchedTimeZoneOptions = timeZoneQuery
@@ -2212,14 +2212,14 @@ function CharArchiveView({
 
   const archiveFrame = (
       <div className="char-archive-frame">
-        <div className="char-archive-stamp">CLASSIFIED</div>
+        <div className="char-archive-stamp">绝密档案</div>
 
         <div className="char-archive-header">
           <div>
-            <div className="char-archive-title">{isEditing ? "EDITING ARCHIVE" : "ARCHIVAL\nINFORMATION"}</div>
-            <div className="char-archive-subtitle">THE INTELLIGENCE DATABASE</div>
+            <div className="char-archive-title">{isEditing ? "编辑档案" : "角色\n档案信息"}</div>
+            <div className="char-archive-subtitle">角色情报数据库</div>
           </div>
-          <div className="char-archive-id">ID: {char.id.slice(0, 8).toUpperCase()}</div>
+          <div className="char-archive-id">编号: {char.id.slice(0, 8).toUpperCase()}</div>
         </div>
 
         <div className="char-archive-body">
@@ -2241,7 +2241,7 @@ function CharArchiveView({
               {isEditing && (
                 <div className="absolute inset-0 bg-black/30 flex flex-col items-center justify-center pointer-events-none text-white">
                   <IconCamera size={24} />
-                  <span className="ts-10 mt-1">{avatarBusy ? "Optimizing..." : "Change Photo"}</span>
+                  <span className="ts-10 mt-1">{avatarBusy ? "处理中..." : "更换头像"}</span>
                 </div>
               )}
             </div>
@@ -2264,13 +2264,13 @@ function CharArchiveView({
                   className="ts-10 px-3 py-1 bg-[#111111] text-white border-none rounded-full cursor-pointer hover:bg-[#222222] transition-colors"
                   onClick={() => setShowUrlInput((v) => !v)}
                 >
-                  Use IMG URL
+                  使用图片链接
                 </button>
                 {showUrlInput && (
                   <div className="flex gap-1 mt-1">
                     <input
                       className="flex-1 ts-10 p-1 border border-[var(--c-input-border)] rounded w-full min-w-0"
-                      placeholder="Image URL..."
+                      placeholder="输入图片链接..."
                       value={urlInput}
                       onChange={(e) => setUrlInput(e.target.value)}
                       onKeyDown={(e) => {
@@ -2280,7 +2280,7 @@ function CharArchiveView({
                     <button
                       className="ts-10 px-2 py-1 bg-[#444] text-white border-none rounded cursor-pointer"
                       onClick={handleAvatarUrl}
-                    >OK</button>
+                    >确定</button>
                   </div>
                 )}
               </div>
@@ -2290,11 +2290,11 @@ function CharArchiveView({
 
             {/* Name Box moved to the top of Right Column */}
             <div className="char-archive-name-box flex-1 flex flex-col justify-center text-left border-b border-[var(--c-panel-border)]" style={{ padding: "4px 6px 8px 6px" }}>
-              <span className="ts-8 text-[var(--c-text)] font-mono block mb-0.5">TARGET NAME / CODENAME</span>
+              <span className="ts-8 text-[var(--c-text)] font-mono block mb-0.5">角色名称 / 代号</span>
               {isEditing ? (
                 <input
                   className="char-archive-input ts-20 font-black w-full text-left bg-[var(--c-input)]/50 border border-dashed border-[#666] font-inherit tracking-[1px]"
-                  placeholder="Name or Codename"
+                  placeholder="输入名称或代号"
                   value={name}
                   onChange={(e) => setName(e.target.value)}
                   style={{
@@ -2303,25 +2303,25 @@ function CharArchiveView({
                 />
               ) : (
                 <h2 className="whitespace-pre-wrap break-words ts-20 font-black m-0 tracking-[1px]">
-                  {name || "UNNAMED"}
+                  {name || "未命名"}
                 </h2>
               )}
             </div>
 
             <div className="char-archive-row">
               <div className="char-archive-cell" style={{ flex: 0.8 }}>
-                <span className="char-archive-label">Status</span>
-                <span className="char-archive-val">{isEditing ? "EDITING" : "ACTIVE"}</span>
+                <span className="char-archive-label">状态</span>
+                <span className="char-archive-val">{isEditing ? "编辑中" : "已归档"}</span>
               </div>
               <div className="char-archive-cell" style={{ flex: 1.5 }}>
-                <span className="char-archive-label">WeChat</span>
+                <span className="char-archive-label">微信号</span>
                 <span className="char-archive-val select-text cursor-text tracking-[-0.5px]">
-                  {char.wechatID || "N/A"}
+                  {char.wechatID || "暂无"}
                 </span>
               </div>
               <div className="char-archive-cell" style={{ flex: 1.1 }}>
-                <span className="char-archive-label">Update</span>
-                <span className="char-archive-val">{char.updatedAt ? char.updatedAt.slice(0, 10).replace(/-/g, "/") : "N/A"}</span>
+                <span className="char-archive-label">更新时间</span>
+                <span className="char-archive-val">{char.updatedAt ? char.updatedAt.slice(0, 10).replace(/-/g, "/") : "暂无"}</span>
               </div>
             </div>
 
@@ -2330,7 +2330,7 @@ function CharArchiveView({
 
         <div className="char-archive-row">
           <div className="char-archive-cell" style={{ flex: 1.8 }}>
-            <span className="char-archive-label">Tags</span>
+            <span className="char-archive-label">标签</span>
             <div className="flex flex-wrap gap-2">
               {tags.map((t, i) => (
                 <div key={i} className="char-archive-tag">
@@ -2344,7 +2344,7 @@ function CharArchiveView({
                 </div>
               ))}
               {tags.length === 0 && !isEditing && (
-                <span className="char-archive-val opacity-50">N/A</span>
+                <span className="char-archive-val opacity-50">暂无</span>
               )}
               {isEditing && (
                 <div className="flex gap-1 w-full mt-1">
@@ -2353,15 +2353,15 @@ function CharArchiveView({
                     value={tagInput}
                     onChange={e => setTagInput(e.target.value)}
                     onKeyDown={e => { if (e.key === 'Enter') { e.preventDefault(); handleAddTag(); } }}
-                    placeholder="Add tag..."
+                    placeholder="添加标签..."
                   />
-                  <button onClick={handleAddTag} className="bg-[#4a3f2f] text-white border-none rounded-[2px] px-2 ts-10 cursor-pointer">ADD</button>
+                  <button onClick={handleAddTag} className="bg-[#4a3f2f] text-white border-none rounded-[2px] px-2 ts-10 cursor-pointer">添加</button>
                 </div>
               )}
             </div>
           </div>
           <div className="char-archive-cell" style={{ flex: 1.2 }}>
-            <span className="char-archive-label">Timezone</span>
+            <span className="char-archive-label">时区</span>
             {isEditing ? (
               <div className="char-timezone-picker">
                 <button
@@ -2369,11 +2369,11 @@ function CharArchiveView({
                   className="char-timezone-trigger"
                   onClick={openTimeZonePicker}
                 >
-                  {timeZone || "SYSTEM"}
+                  {timeZone || "跟随系统"}
                 </button>
               </div>
             ) : (
-              <span className="char-archive-val">{timeZone || "SYSTEM"}</span>
+              <span className="char-archive-val">{timeZone || "跟随系统"}</span>
             )}
           </div>
         </div>
@@ -2382,7 +2382,7 @@ function CharArchiveView({
           <div className="char-wall-settings">
             <div className="char-wall-settings-options">
               <div>
-                <div className="char-wall-settings-label">PHOTO WALL RATIO</div>
+                <div className="char-wall-settings-label">照片墙比例</div>
                 <div className="char-wall-settings-row">
                   {POLAROID_RATIOS.map((ratio, index) => (
                     <button
@@ -2397,7 +2397,7 @@ function CharArchiveView({
                 </div>
               </div>
               <div>
-                <div className="char-wall-settings-label">CARD SIZE</div>
+                <div className="char-wall-settings-label">卡片大小</div>
                 <div className="char-wall-settings-row">
                   {([
                     ["random", "随机"],
@@ -2459,13 +2459,13 @@ function CharArchiveView({
         <div className="char-archive-text-section border-b-0">
           <div className="char-log-entry mb-4">
             <div className="char-log-entry-header">
-              <span>PERSONA / TRAITS</span>
+              <span>人设 / 设定</span>
             </div>
             {isEditing ? (
               <AutoResizingTextarea
                 value={persona}
                 onChange={setPersona}
-                placeholder="Describe background, personality..."
+                placeholder="描述背景故事、身份设定..."
                 minHeight={120}
                 style={{
                   width: "100%", background: "color-mix(in srgb, var(--c-input) 50%, transparent)",
@@ -2482,13 +2482,13 @@ function CharArchiveView({
           {(isEditing || personality.trim()) && (
             <div className="char-log-entry mb-4 border-t border-dashed border-[#999] pt-3">
               <div className="char-log-entry-header">
-                <span>PERSONALITY</span>
+                <span>性格特征</span>
               </div>
               {isEditing ? (
                 <AutoResizingTextarea
                   value={personality}
                   onChange={setPersonality}
-                  placeholder="Character personality traits..."
+                  placeholder="描述角色性格特征..."
                   minHeight={60}
                   style={{
                     width: "100%", background: "color-mix(in srgb, var(--c-input) 50%, transparent)",
@@ -2506,7 +2506,7 @@ function CharArchiveView({
           {(isEditing || briefPersona.trim()) && (
             <div className="char-log-entry mb-4 border-t border-dashed border-[#999] pt-3">
               <div className="flex items-center justify-between gap-2 mb-2 flex-wrap">
-                <span className="char-log-entry-header !mb-0">BRIEF PERSONA / 简量人设</span>
+                <span className="char-log-entry-header !mb-0">简量人设</span>
                 {isEditing && (
                   <button
                     className="ts-10 px-3 py-1 bg-[#111111] text-white border-none rounded-full cursor-pointer disabled:opacity-50 hover:bg-[#222222] transition-colors"
@@ -2545,7 +2545,7 @@ function CharArchiveView({
         <div className="char-archive-actions">
           {!dummy && confirmDelete ? (
             <div className="char-confirm-row">
-              <span className="char-confirm-text">DELETE CHARACTER + PRIVATE CHAT?</span>
+              <span className="char-confirm-text">确定删除角色及私聊记录？</span>
               <button className="char-confirm-yes" disabled={deleteBusy} onClick={async () => {
                 if (deleteBusy) return;
                 setDeleteBusy(true);
@@ -2556,20 +2556,20 @@ function CharArchiveView({
                   setDeleteBusy(false);
                   onNotice?.("删除失败，请重试");
                 }
-              }}>{deleteBusy ? "..." : "YES"}</button>
-              <button className="char-confirm-no" disabled={deleteBusy} onClick={() => setConfirmDelete(false)}>NO</button>
+              }}>{deleteBusy ? "..." : "确定"}</button>
+              <button className="char-confirm-no" disabled={deleteBusy} onClick={() => setConfirmDelete(false)}>取消</button>
             </div>
           ) : (
             !dummy && isEditing ? (
               <>
-                <button className="char-archive-btn char-archive-btn-danger" onClick={() => { if (isDirty()) { setShowUnsavedConfirm("cancel"); } else { onCancelEdit?.(); } }}>CANCEL</button>
-                <button className="char-archive-btn bg-[var(--c-text)] text-[var(--c-page-body-bg)] border-[var(--c-input-border)]" onClick={handleSave}>SAVE</button>
+                <button className="char-archive-btn char-archive-btn-danger" onClick={() => { if (isDirty()) { setShowUnsavedConfirm("cancel"); } else { onCancelEdit?.(); } }}>取消</button>
+                <button className="char-archive-btn bg-[var(--c-text)] text-[var(--c-page-body-bg)] border-[var(--c-input-border)]" onClick={handleSave}>保存</button>
               </>
             ) : !dummy && !isEditing ? (
               <>
-                <button className="char-archive-btn" onClick={onExportPng}>EXPORT IMG</button>
-                <button className="char-archive-btn" onClick={onExportJson}>EXPORT JSON</button>
-                <button className="char-archive-btn char-archive-btn-danger" onClick={() => setConfirmDelete(true)}>DELETE</button>
+                <button className="char-archive-btn" onClick={onExportPng}>导出图片</button>
+                <button className="char-archive-btn" onClick={onExportJson}>导出 JSON</button>
+                <button className="char-archive-btn char-archive-btn-danger" onClick={() => setConfirmDelete(true)}>删除</button>
               </>
             ) : null
           )}
@@ -2757,10 +2757,10 @@ function CharArchiveView({
             if (e.target === e.currentTarget) closeTimeZonePicker();
           }}
         >
-          <div className="char-timezone-sheet" role="dialog" aria-modal="true" aria-label="Timezone">
+          <div className="char-timezone-sheet" role="dialog" aria-modal="true" aria-label="选择时区">
             <div className="char-timezone-sheet-header">
-              <span>TIMEZONE</span>
-              <button type="button" onClick={closeTimeZonePicker}>CLOSE</button>
+              <span>选择时区</span>
+              <button type="button" onClick={closeTimeZonePicker}>关闭</button>
             </div>
             <input
               className="char-timezone-search"
@@ -2780,8 +2780,8 @@ function CharArchiveView({
               autoFocus
             />
             <div className="char-timezone-sheet-actions">
-              <button type="button" onClick={clearTimeZone}>SYSTEM</button>
-              <button type="button" onClick={applyTimeZoneSearch}>DONE</button>
+              <button type="button" onClick={clearTimeZone}>跟随系统</button>
+              <button type="button" onClick={applyTimeZoneSearch}>完成</button>
             </div>
             <div className="char-timezone-options" role="listbox">
               {filteredTimeZoneOptions.length > 0 ? (
@@ -2799,11 +2799,11 @@ function CharArchiveView({
                     </button>
                   ))}
                   {hasMoreTimeZoneOptions && (
-                    <div className="char-timezone-more">MORE RESULTS</div>
+                    <div className="char-timezone-more">还有更多结果</div>
                   )}
                 </>
               ) : (
-                <div className="char-timezone-empty">NO MATCHES</div>
+                <div className="char-timezone-empty">无匹配结果</div>
               )}
             </div>
           </div>
@@ -3116,7 +3116,7 @@ function NpcGeneratorSheet({ characters, onClose, onConfirm }: {
       >
         <div className="wt-paper-tape" />
         <div className="wt-paper-kicker text-center">
-          {results ? "REVIEW NPC" : "GENERATE NPC"}
+          {results ? "预览配角" : "生成配角"}
         </div>
 
         {!results ? (
@@ -3168,7 +3168,7 @@ function NpcGeneratorSheet({ characters, onClose, onConfirm }: {
             {results.map((result, index) => (
               <div key={index} className={index > 0 ? "mt-4 pt-3" : ""} style={index > 0 ? { borderTop: "1px dashed #c9b98a" } : undefined}>
                 <div className="flex items-center">
-                  <span className="wt-paper-kicker" style={{ marginBottom: 0 }}>NPC {index + 1} / {results.length}</span>
+                  <span className="wt-paper-kicker" style={{ marginBottom: 0 }}>配角 {index + 1} / {results.length}</span>
                   <span className="wt-paper-spacer" />
                   {results.length > 1 && (
                     <button type="button" className="wt-btn wt-btn-danger wt-btn-small" onClick={() => removeAt(index)}>
