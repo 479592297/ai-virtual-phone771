@@ -1874,6 +1874,7 @@ function CharArchiveView({
   const [restoreTarget, setRestoreTarget] = useState<CharacterVersion | null>(null);
   const [deleteVersionTarget, setDeleteVersionTarget] = useState<CharacterVersion | null>(null);
   const [name, setName] = useState(char.name || "");
+  const [wechatName, setWechatName] = useState(char.wechatName || "");
   const [persona, setPersona] = useState(char.persona || "");
   const [personality, setPersonality] = useState(char.personality || "");
   const [briefPersona, setBriefPersona] = useState(char.briefPersona || "");
@@ -1968,6 +1969,7 @@ function CharArchiveView({
   function isDirty(): boolean {
     if (!isEditing) return false;
     if (name !== (char.name || "")) return true;
+    if (wechatName !== (char.wechatName || "")) return true;
     if (persona !== (char.persona || "")) return true;
     if (personality !== (char.personality || "")) return true;
     if (briefPersona !== (char.briefPersona || "")) return true;
@@ -1994,6 +1996,7 @@ function CharArchiveView({
   useEffect(() => {
     if (!isEditing) {
       setName(char.name || "");
+      setWechatName(char.wechatName || "");
       setPersona(char.persona || "");
       setPersonality(char.personality || "");
       setBriefPersona(char.briefPersona || "");
@@ -2058,6 +2061,7 @@ function CharArchiveView({
       const trimmedBrief = briefPersona.trim();
       onSave({
         name: name.trim() || char.name || "未命名",
+        wechatName: wechatName.trim() || undefined,
         persona,
         personality: personality.trim() || undefined,
         briefPersona: trimmedBrief || undefined,
@@ -2306,6 +2310,19 @@ function CharArchiveView({
                   {name || "未命名"}
                 </h2>
               )}
+              {isEditing ? (
+                <input
+                  className="char-archive-input ts-11 w-full text-left bg-[var(--c-input)]/40 border border-dashed border-[#666] font-inherit mt-1.5"
+                  placeholder="微信网名（可选，留空显示本名）"
+                  value={wechatName}
+                  onChange={(e) => setWechatName(e.target.value)}
+                  style={{ padding: "2px 4px" }}
+                />
+              ) : wechatName.trim() ? (
+                <span className="ts-11 opacity-70 mt-1 block font-mono">
+                  微信网名: {wechatName}
+                </span>
+              ) : null}
             </div>
 
             <div className="char-archive-row">

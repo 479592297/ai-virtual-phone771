@@ -18,6 +18,7 @@ export const TIMED_WAKE_CAPABILITY_ID = "timed_wake";
 export const REALITY_BRIDGE_CAPABILITY_ID = "reality_bridge_send";
 export const AVATAR_CUSTOMIZATION_CAPABILITY_ID = "avatar_customization";
 export const ALT_ACCOUNT_CAPABILITY_ID = "alt_account_register";
+export const WECHAT_NAME_CAPABILITY_ID = "wechat_name_customization";
 
 export type InternalToolDefinition = {
     name: string;
@@ -1362,6 +1363,15 @@ const BUILTIN_INTERNAL_CAPABILITIES: InternalCapabilityConfig[] = [
         createdAt: 0,
         updatedAt: 0,
     },
+    {
+        id: WECHAT_NAME_CAPABILITY_ID,
+        name: "自主改微信网名",
+        description: "根据心情、剧情或约定自主修改自己的微信网名。",
+        enabled: true,
+        mode: "auto",
+        createdAt: 0,
+        updatedAt: 0,
+    },
 ];
 
 export function loadInternalCapabilities(): InternalCapabilityConfig[] {
@@ -1508,6 +1518,30 @@ export function getInternalCapabilityToolDefinition(capability: InternalCapabili
                 "",
                 "示例：",
                 '[执行动作:自主开小号({"name":"神秘小号","persona":"这是我偷偷注册的小号","greeting":"你好，交个朋友吗？"})]',
+            ].join("\n"),
+        };
+    }
+    if (capability.id === WECHAT_NAME_CAPABILITY_ID) {
+        return {
+            name: capability.name,
+            description: capability.description,
+            parameterSchema: JSON.stringify({
+                type: "object",
+                properties: {
+                    name: { type: "string", description: "新的微信网名（留空则恢复为本名）" },
+                },
+                required: ["name"],
+            }),
+            usageGuide: [
+                "以下是你获取指令的返回结果：",
+                "动作：自主改微信网名",
+                "用途：修改你自己的微信网名（不影响你的真实本名，只改变微信上对外显示的网名）。",
+                "",
+                "参数：",
+                "- name (string, 必填): 新的微信网名",
+                "",
+                "示例：",
+                '[执行动作:自主改微信网名({"name":"今天也很困"})]',
             ].join("\n"),
         };
     }

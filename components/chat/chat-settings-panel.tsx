@@ -437,6 +437,12 @@ export function ChatSettingsPanel({
         const current = chars.find(c => c.id === session.contactId);
         return current?.allowAltAccount === true;
     });
+    const [allowAutoChangeWechatName, setAllowAutoChangeWechatName] = useState(() => {
+        if (session.isGroup) return false;
+        const chars = loadCharacters();
+        const current = chars.find(c => c.id === session.contactId);
+        return current?.allowAutoChangeWechatName === true;
+    });
 
     useEffect(() => {
         const updateAvatars = () => {
@@ -468,6 +474,20 @@ export function ChatSettingsPanel({
             const target = chars.find(c => c.id === session.contactId);
             if (target) {
                 target.allowAutoChangeAvatar = enabled;
+                target.updatedAt = new Date().toISOString();
+                saveCharacters(chars);
+                window.dispatchEvent(new CustomEvent("ai_phone_character_updated", { detail: { characterId: target.id } }));
+            }
+        }
+    };
+
+    const toggleAllowAutoChangeWechatName = (enabled: boolean) => {
+        setAllowAutoChangeWechatName(enabled);
+        if (!session.isGroup && session.contactId) {
+            const chars = loadCharacters();
+            const target = chars.find(c => c.id === session.contactId);
+            if (target) {
+                target.allowAutoChangeWechatName = enabled;
                 target.updatedAt = new Date().toISOString();
                 saveCharacters(chars);
                 window.dispatchEvent(new CustomEvent("ai_phone_character_updated", { detail: { characterId: target.id } }));
@@ -574,7 +594,7 @@ export function ChatSettingsPanel({
 
     const characterName = session.isGroup
         ? (groupName || session.groupName || "群聊")
-        : (alias || character?.name || `User_${session.contactId.slice(-4)}`);
+        : (alias || character?.wechatName || character?.name || `User_${session.contactId.slice(-4)}`);
 
     // Group members
     const groupChars = session.isGroup
@@ -1303,6 +1323,19 @@ export function ChatSettingsPanel({
                                         <ChevronRight size={16} />
                                     </div>
                                 </button>
+                                <div className="menu-item">
+                                    <ChatInfoIcon icon={MessageSquare} color={BINDING_ACCENTS.preset} />
+                                    <div className="menu-label-group">
+                                        <span className="menu-label">自主改微信网名</span>
+                                        <span className="menu-desc">开启后角色可根据心情或剧情自主修改自己的微信网名</span>
+                                    </div>
+                                    <div className="menu-right">
+                                        <Toggle
+                                            checked={allowAutoChangeWechatName}
+                                            onChange={toggleAllowAutoChangeWechatName}
+                                        />
+                                    </div>
+                                </div>
                                 <div className="menu-item">
                                     <ChatInfoIcon icon={UserPlus} color={BINDING_ACCENTS.memory} />
                                     <div className="menu-label-group">

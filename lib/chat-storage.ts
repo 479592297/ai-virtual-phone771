@@ -44,6 +44,8 @@ export type ChatSession = {
     backgroundImage?: string; // Add support for custom background
     autoReplied?: boolean; // Whether the initial greeting auto-reply has been triggered
     alias?: string;
+    /** 用户在当前会话中的微信网名（覆盖全局微信网名） */
+    userWechatName?: string;
     videoBackground?: string;
     voiceBackground?: string;
     isBlacklisted?: boolean;

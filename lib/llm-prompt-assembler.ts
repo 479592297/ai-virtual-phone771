@@ -310,6 +310,7 @@ export function buildUserPersonaText(userIdentity: UserIdentity | null | undefin
     const parts: string[] = [];
     if (userIdentity) {
         parts.push(`The user's name is ${userIdentity.name}.`);
+        if (userIdentity.wechatName?.trim()) parts.push(`WeChat Nickname: ${userIdentity.wechatName.trim()}`);
         if (userIdentity.gender && userIdentity.gender !== "保密") parts.push(`Gender: ${userIdentity.gender}`);
         if (userIdentity.age) parts.push(`Age: ${userIdentity.age}`);
         if (userIdentity.occupation) parts.push(`Occupation: ${userIdentity.occupation}`);
@@ -412,7 +413,7 @@ function getMarkerContent(
 ): string | null {
     switch (identifier) {
         case "charDescription":
-            return `You are ${character.name}.\n${character.persona}`;
+            return `You are ${character.name}.${character.wechatName?.trim() ? `\nYour current WeChat nickname: ${character.wechatName.trim()}` : ""}\n${character.persona}`;
         case "charPersonality":
             return character.personality?.trim() || null;
         case "personaDescription":

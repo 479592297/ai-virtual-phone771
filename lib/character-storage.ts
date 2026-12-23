@@ -146,6 +146,7 @@ export function exportCharacterAsJson(char: Character): void {
     personality: char.personality || "",
     avatar: char.avatar ?? "none",
     tags: char.tags || [],
+    wechatName: char.wechatName || "",
     wechatID: char.wechatID || "",
     timeZone: char.timeZone || "",
     polaroidStyle: char.polaroidStyle ?? 0,
@@ -210,6 +211,7 @@ export function parseCharacterFromJson(
       avatar: validAvatar(src.avatar),
       personality: typeof src.personality === "string" && src.personality.trim() ? src.personality : undefined,
       tags: Array.isArray(src.tags) ? src.tags.map(String) : [],
+      wechatName: typeof src.wechatName === "string" && src.wechatName.trim() ? src.wechatName.trim() : undefined,
       wechatID: typeof src.wechatID === "string" && src.wechatID.trim() ? src.wechatID : undefined,
       timeZone: normalizeTimeZone(src.timeZone ?? src.timezone ?? src.time_zone),
       polaroidStyle,
@@ -432,6 +434,7 @@ export async function exportCharacterAsPng(char: Character): Promise<void> {
     personality: char.personality || "",
     avatar: "none",
     tags: char.tags || [],
+    wechatName: char.wechatName || "",
     wechatID: char.wechatID || "",
     timeZone: char.timeZone || "",
   };

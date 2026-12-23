@@ -195,7 +195,7 @@ export function ChatMessageList({ onCloseApp, activeSession, onSelectSession, on
                                 )}
                             </div>
                             <div className="flex flex-col whitespace-nowrap">
-                                <span className="ts-16 font-bold text-[var(--c-text-title)] leading-tight">{identity?.name || "用户"}</span>
+                                <span className="ts-16 font-bold text-[var(--c-text-title)] leading-tight">{identity?.wechatName || identity?.name || "用户"}</span>
                                 <div className="flex items-center gap-1 mt-1">
                                     <span className="w-[8px] h-[8px] rounded-full bg-[#2dd36f]"></span>
                                     <span className="ts-10 text-[var(--c-icon)] font-medium">在线</span>
@@ -293,7 +293,8 @@ export function ChatMessageList({ onCloseApp, activeSession, onSelectSession, on
                                 if (listTab === "group" && !s.isGroup) return false;
                                 if (!keyword) return true;
                                 if (s.isGroup) return (s.groupName || "群聊").toLowerCase().includes(keyword);
-                                const name = s.alias || allChars.find(c => c.id === s.contactId)?.name || "";
+                                const ch = allChars.find(c => c.id === s.contactId);
+                                const name = s.alias || ch?.wechatName || ch?.name || "";
                                 return name.toLowerCase().includes(keyword);
                             })
                             .sort((a, b) => {
@@ -737,7 +738,7 @@ function ContactPicker({ onClose, onSelect }: { onClose: () => void; onSelect: (
                                         <ChatFallbackAvatar />
                                     )}
                                 </div>
-                                <span className="chat-contact-name">{c.char.name}</span>
+                                <span className="chat-contact-name">{c.char.wechatName || c.char.name}</span>
                             </div>
                         ))}
                     </div>
@@ -805,7 +806,7 @@ function SessionItem({ session, onSelect, isPinned }: { session: ChatSession, on
             <div className="flex-1 overflow-hidden h-[48px] flex flex-col justify-center gap-1">
                 <div className="flex justify-between items-center">
                     <span className="ts-16 font-medium text-[var(--c-text-title)] truncate">
-                        {isGroup ? (session.groupName || "群聊") : (session.alias || character?.name || `User_${session.contactId.slice(-4)}`)}
+                        {isGroup ? (session.groupName || "群聊") : (session.alias || character?.wechatName || character?.name || `User_${session.contactId.slice(-4)}`)}
                     </span>
                     <span className="ts-12 text-[var(--c-icon)] font-medium">
                         {formatChatUiTime(displayTime)}

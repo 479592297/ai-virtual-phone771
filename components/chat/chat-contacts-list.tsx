@@ -131,11 +131,11 @@ export function ChatContactsList({ onCloseApp, onSelectSession, onSelectMascot, 
     const { grouped, indexLetters } = useMemo(() => {
         const keyword = deferredContactFilter.trim().toLowerCase();
         const filtered = keyword
-            ? contacts.filter(c => (c.char?.name || "").toLowerCase().includes(keyword))
+            ? contacts.filter(c => (c.char?.wechatName || c.char?.name || "").toLowerCase().includes(keyword))
             : contacts;
         const map: Record<string, typeof contacts> = {};
         for (const c of filtered) {
-            const letter = getInitial(c.char?.name || "");
+            const letter = getInitial(c.char?.wechatName || c.char?.name || "");
             (map[letter] ??= []).push(c);
         }
         // Sort keys: A-Z first, then #
@@ -289,7 +289,7 @@ export function ChatContactsList({ onCloseApp, onSelectSession, onSelectMascot, 
                                             </div>
                                             <div className="flex-1 overflow-hidden h-[48px] flex flex-col justify-center gap-1">
                                                 <div className="ts-16 font-medium text-[var(--c-text-title)] truncate">
-                                                    {char.name || "UNNAMED"}
+                                                    {char.wechatName || char.name || "UNNAMED"}
                                                 </div>
                                                 <div className="ts-13 text-[var(--c-text)] opacity-80 truncate font-normal">
                                                     {latestPost[char.id] || "暂无动态"}

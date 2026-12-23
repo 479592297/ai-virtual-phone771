@@ -801,6 +801,9 @@ async function executeInternalTool(call: ToolCall, context?: ToolExecutionContex
     if (call.name === "自主开小号") {
         return executeAltAccountTool(call, context);
     }
+    if (call.name === "自主改微信网名") {
+        return executeWechatNameTool(call, context);
+    }
 
     if (call.name !== "写入记忆") return null;
 
@@ -1023,6 +1026,48 @@ async function executeAltAccountTool(call: ToolCall, context?: ToolExecutionCont
         success: true,
         data: `已成功注册小号「${altName}」（ID: ${altChar.id}），并向{{user}}发送了好友申请（验证消息：“${greeting}”）。你们的长期记忆已自动打通！`,
         userNotice: `${mainChar.name} 注册了小号「${altName}」并向你发送了好友申请`,
+    };
+}
+
+async function executeWechatNameTool(call: ToolCall, context?: ToolExecutionContext): Promise<ToolResult> {
+    const characterId = context?.characterId;
+    if (!characterId) {
+        return { name: call.name, success: false, error: "未在角色会话上下文中执行" };
+    }
+
+    const characters = loadCharacters();
+    const char = characters.find(c => c.id === characterId);
+    if (!char) {
+        return { name: call.name, success: false, error: "角色不存在" };
+    }
+
+    if (!char.allowAutoChangeWechatName) {
+        return {
+            name: call.name,
+            success: false,
+            error: "用户已关闭该角色的「自主改微信网名」权限。你不能擅自修改微信网名。",
+            userNotice: `${char.name} 尝试改微信网名，但权限未开启`,
+        };
+    }
+
+    const nextName = String(call.args.name ?? "").trim();
+    char.wechatName = nextName || undefined;
+    char.updatedAt = new Date().toISOString();
+    saveCharacters(characters);
+
+    if (typeof window !== "undefined") {
+        window.dispatchEvent(new CustomEvent("ai_phone_character_updated", { detail: { characterId } }));
+    }
+
+    return {
+        name: call.name,
+        success: true,
+        data: nextName
+            ? `已成功将你的微信网名修改为「${nextName}」。`
+            : "已清除微信网名，恢复显示本名。",
+        userNotice: nextName
+            ? `${char.name} 把微信网名改成了「${nextName}」`
+            : `${char.name} 恢复了默认微信名`,
     };
 }
 

@@ -12,8 +12,12 @@ export type Character = {
   createdAt: string;
   updatedAt: string;
 
+  // 微信网名（展示优先级：备注 > 微信网名 > 本名）
+  wechatName?: string;
   // 自主换头像
   allowAutoChangeAvatar?: boolean;
+  // 自主改微信网名
+  allowAutoChangeWechatName?: boolean;
   // 自主开小号加好友
   allowAltAccount?: boolean;
   // 关联主号 ID（仅小号有此字段，用于与主号互通记忆）
